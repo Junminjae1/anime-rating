@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>애니 평점</title>
+<meta name="description" content="내가 본 애니메이션에 10점 만점 평점과 한 줄 감상을 남기는 개인 평점 기록장">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#110e1f);--ink:light-dark(#18142b,#f3f0ff);--soft:light-dark(#625c7a,#aaa3c6);--line:light-dark(#e6e2f0,#2b2545);--card:light-dark(#f6f3fc,#1b1630);--deep:#1a1238;--deep2:#2a1c5c;--hot:#ff3d6e;--sky:#3cc8f5;--star:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--card);font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.card:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.pri{background:var(--hot);color:#fff}
+input,select,textarea{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;width:100%}
+.band{padding-block:clamp(20px,3.5vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--deep);color:#fff;padding-block:14px}
+header .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.logo{font-family:"Black Han Sans",sans-serif;font-size:28px;display:flex;align-items:center;gap:8px;margin-right:auto}
+.logo i{color:var(--hot);font-style:normal}
+header input{background:#ffffff14;border-color:#ffffff30;color:#fff;width:min(320px,100%)}
+header input::placeholder{color:#c9c1ea}
+.hero{background:linear-gradient(180deg,var(--deep),var(--deep2));color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero .poster{border-radius:18px;overflow:hidden;box-shadow:0 30px 60px #0007;aspect-ratio:5/7;max-height:460px;cursor:pointer}
+.hero .poster svg{width:100%;height:100%;display:block}
+.eyebrow{color:var(--star);font-weight:700}
+.hero h1{font-size:clamp(34px,5.4vw,56px);margin:8px 0 12px}
+.big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.big b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:clamp(56px,8vw,92px);line-height:1;color:var(--star)}
+.big span{color:#d3ccf0}
+.rank{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:8px}
+.rank li{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:10px;align-items:center;cursor:pointer;border-radius:8px}
+.rank .n{font-family:"Black Han Sans",sans-serif;color:var(--hot);font-size:20px}
+.rank .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.rank .bar{height:6px;background:#ffffff1c;border-radius:3px;margin-top:4px}
+.rank .bar i{display:block;height:100%;background:var(--sky);border-radius:3px}
+.rank .s{text-align:right;font-weight:700}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
+.tools h2{font-size:30px;margin-right:auto}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px}
+.chips button{flex:none;border:1.5px solid var(--line);background:transparent;border-radius:99px;font-weight:500}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools select{width:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,44vw),1fr));gap:clamp(12px,2vw,22px)}
+.card{background:var(--card);border-radius:14px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:transform .15s}
+.card:hover{transform:translateY(-3px)}
+.card .p{aspect-ratio:5/7;position:relative}
+.card .p svg{width:100%;height:100%;display:block}
+.card .mine{position:absolute;top:8px;right:8px;background:var(--hot);color:#fff;font-weight:700;font-size:13px;border-radius:99px;padding:2px 9px}
+.card .b{padding:10px 12px 12px;display:grid;gap:2px}
+.card h3{font-family:"Noto Sans KR",sans-serif;font-weight:700;font-size:16px;line-height:1.3}
+.meta{color:var(--soft);font-size:13px}
+.sc{display:flex;gap:6px;align-items:baseline;margin-top:4px}
+.sc b{font-size:20px;color:var(--hot)}
+.sc span{color:var(--soft);font-size:13px}
+.empty{text-align:center;padding:48px 16px;color:var(--soft);border:2px dashed var(--line);border-radius:16px}
+.empty h3{color:var(--ink);font-size:26px;margin-bottom:8px}
+footer{border-top:1px solid var(--line);color:var(--soft);font-size:13px}
+dialog{border:0;border-radius:18px;padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100% - 24px);background:var(--bg);color:var(--ink);box-shadow:0 30px 80px #0008}
+dialog::backdrop{background:#0b0818b0}
+.dh{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;padding:20px;background:var(--deep);color:#fff}
+.dh .p{border-radius:10px;overflow:hidden;aspect-ratio:5/7}
+.dh .p svg{width:100%;height:100%;display:block}
+.dh h2{font-size:clamp(26px,4vw,34px);margin:4px 0 8px}
+.dh .meta{color:#c9c1ea}
+.db{padding:20px;display:grid;gap:14px}
+.db h3{font-size:20px}
+.score{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.score button{padding:0;border:1.5px solid var(--line);background:transparent;font-size:15px}
+.score button.on{background:var(--hot);border-color:var(--hot);color:#fff}
+.lbl{display:flex;justify-content:space-between;color:var(--soft);font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.row .x{margin-right:auto}
+.rv{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rv li{background:var(--card);border-radius:10px;padding:10px 12px}
+.rv .h{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.rv .h b{color:var(--hot)}
+.rv p{margin:4px 0 0;overflow-wrap:anywhere}
+.dist{display:grid;gap:4px}
+.dist div{display:grid;grid-template-columns:24px minmax(0,1fr) 24px;gap:8px;align-items:center;font-size:13px;color:var(--soft)}
+.dist i{display:block;height:8px;border-radius:4px;background:var(--sky)}
+form.add{padding:20px;display:grid;gap:12px}
+form.add label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.hero .poster{max-width:220px;max-height:none}.dh{grid-template-columns:84px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="logo"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffd23f" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/></svg>애니 <i>평점</i></div>
+  <input id="q" type="search" placeholder="작품, 스튜디오 검색" aria-label="검색">
+  <button class="pri" id="addBtn">+ 애니 추가</button>
+</div></header>
+
+<section class="band hero"><div class="wrap" id="hero"></div></section>
+
+<main class="band"><div class="wrap">
+  <div class="tools">
+    <h2>전체 작품</h2>
+    <label class="meta" for="sort">정렬</label>
+    <select id="sort">
+      <option value="avg">평점 높은 순</option>
+      <option value="cnt">평가 많은 순</option>
+      <option value="new">최근 추가 순</option>
+      <option value="todo">내가 안 본 것 먼저</option>
+    </select>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="grid"></div>
+</div></main>
+
+<footer class="band"><div class="wrap" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+  <span id="mode" style="margin-right:auto">평점은 이 브라우저에 저장돼요. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 백업해 두세요.</span>
+  <button type="button" id="exportBtn">백업 파일 받기</button>
+  <button type="button" id="importBtn">백업 불러오기</button>
+  <input type="file" id="importFile" accept="application/json,.json" hidden>
+</div></footer>
+
+<dialog id="dlg"></dialog>
+<dialog id="addDlg">
+  <form class="add" id="addForm">
+    <h2>애니 추가</h2>
+    <label>제목<input id="fTitle" required maxlength="80" placeholder="예: 카우보이 비밥"></label>
+    <div class="two">
+      <label>방영 연도<input id="fYear" type="number" min="1917" max="2100" inputmode="numeric"></label>
+      <label>장르<input id="fGenre" list="genres" maxlength="20" placeholder="액션"></label>
+    </div>
+    <label>제작사<input id="fStudio" maxlength="40" placeholder="선라이즈"></label>
+    <datalist id="genres"></datalist>
+    <div class="row"><button type="button" id="addCancel">취소</button><button class="pri" type="submit">추가</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hash=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
+const LS='anirate:v1';
+
+let anime={};      // id -> {title,year,genre,studio,by,at}
+let ratings={};    // uid -> {animeId:{s,r,at}}
+let me='local', db=null, user=null, canAdmin=false, names={};
+let genre='전체', openId=null, draft=null, myLoaded=false;
+
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
+
+function poster(a){
+  const h=hash(a.title), hu=h%360, k=(h>>9)%3, sx=30+(h>>4)%140, sy=60+(h>>12)%60;
+  const id='g'+h;
+  const hill=(y,amp,c,ph)=>{let d=`M0 ${y}`;for(let x=0;x<=200;x+=25)d+=` Q${x+12} ${y-amp*Math.sin((x+ph)/30)-amp} ${x+25} ${y}`;return `<path d="${d} L200 280 L0 280Z" fill="${c}"/>`};
+  const sky1=`hsl(${hu} 70% ${k?58:30}%)`, sky2=`hsl(${(hu+40)%360} 85% ${k?82:55}%)`;
+  const sun=k===2?`<circle cx="${sx}" cy="${sy}" r="38" fill="hsl(${(hu+180)%360} 90% 72%)"/><circle cx="${sx+14}" cy="${sy-8}" r="34" fill="${sky1}" opacity=".9"/>`
+                 :`<circle cx="${sx}" cy="${sy}" r="${28+h%18}" fill="#fff6d8" opacity=".92"/>`;
+  const stars=k===0?Array.from({length:14},(_,i)=>`<circle cx="${(h>>i)%200}" cy="${(h>>(i+3))%120}" r="${1+i%2}" fill="#fff" opacity=".8"/>`).join(''):'';
+  return `<svg viewBox="0 0 200 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky1}"/><stop offset="1" stop-color="${sky2}"/></linearGradient></defs>
+  <rect width="200" height="280" fill="url(#${id})"/>${stars}${sun}
+  ${hill(170,14,`hsl(${hu} 35% 62% / .7)`,h%40)}
+  ${hill(200,18,`hsl(${hu} 40% 36%)`,h%70)}
+  ${hill(236,12,`hsl(${hu} 45% 18%)`,h%90)}
+  <text x="14" y="262" fill="#fff" font-family="Black Han Sans,sans-serif" font-size="${a.title.length>9?16:22}" opacity=".95">${esc(a.title.slice(0,14))}</text>
+  </svg>`;
+}
+
+function stats(id){
+  const s=[];const rv=[];
+  for(const [u,m] of Object.entries(ratings)){const r=m?.[id];if(r&&r.s>=1&&r.s<=10){s.push(r.s);rv.push({u,...r})}}
+  const avg=s.length?s.reduce((a,b)=>a+b,0)/s.length:0;
+  return {avg,cnt:s.length,rv:rv.sort((a,b)=>(b.at||0)-(a.at||0))};
+}
+const myR=id=>ratings[me]?.[id];
+
+function list(){
+  const q=$('#q').value.trim().toLowerCase();
+  let L=Object.entries(anime).map(([id,a])=>({id,...a,...stats(id)}));
+  if(genre!=='전체')L=L.filter(a=>a.genre===genre);
+  if(q)L=L.filter(a=>[a.title,a.studio,a.genre].join(' ').toLowerCase().includes(q));
+  const srt=$('#sort').value;
+  const by={avg:(a,b)=>b.avg-a.avg||b.cnt-a.cnt,cnt:(a,b)=>b.cnt-a.cnt||b.avg-a.avg,new:(a,b)=>(b.at||0)-(a.at||0),
+    todo:(a,b)=>(!!myR(a.id))-(!!myR(b.id))||b.avg-a.avg};
+  return L.sort(by[srt]);
+}
+
+function render(){
+  const all=Object.entries(anime).map(([id,a])=>({id,...a,...stats(id)}));
+  // chips
+  const gs=['전체',...new Set(all.map(a=>a.genre).filter(Boolean))];
+  if(!gs.includes(genre))genre='전체';
+  $('#chips').innerHTML=gs.map(g=>`<button aria-pressed="${g===genre}" data-g="${esc(g)}">${esc(g)}</button>`).join('');
+  $('#genres').innerHTML=gs.slice(1).map(g=>`<option value="${esc(g)}">`).join('');
+  // hero
+  const top=all.filter(a=>a.cnt).sort((a,b)=>b.avg-a.avg||b.cnt-a.cnt);
+  const total=all.reduce((n,a)=>n+a.cnt,0);
+  if(!all.length){
+    $('#hero').innerHTML=`<div class="poster" style="background:#ffffff12"></div><div><div class="eyebrow">아직 작품이 없어요</div><h1>본 애니를 추가하고<br>첫 평점을 남겨 보세요</h1><button class="pri" data-add>+ 애니 추가</button></div>`;
+  }else{
+    const f=top[0]||all[0];
+    $('#hero').innerHTML=`<div class="poster" data-id="${esc(f.id)}" role="button" tabindex="0" aria-label="${esc(f.title)} 열기">${poster(f)}</div>
+    <div><div class="eyebrow">${top.length?'내 평점 1위':'아직 평가가 없어요 · 첫 평점을 남겨 보세요'}</div>
+      <h1>${esc(f.title)}</h1>
+      <div class="big">${f.cnt?`<b>${f.avg.toFixed(1)}</b><span>/ 10 · 내 평점</span>`:`<span>${esc([f.year,f.studio].filter(Boolean).join(' · '))}</span>`}</div>
+      ${top.length>1?`<ol class="rank">${top.slice(0,5).map((a,i)=>`<li data-id="${esc(a.id)}"><span class="n">${i+1}</span><div><div class="t">${esc(a.title)}</div><div class="bar"><i style="width:${a.avg*10}%"></i></div></div><span class="s">${a.avg.toFixed(1)}</span></li>`).join('')}</ol>`:''}
+      <p class="meta" style="color:#c9c1ea;margin:18px 0 0">작품 ${all.length}편 · 평가한 작품 ${total}편</p>
+    </div>`;
+  }
+  // grid
+  const L=list();
+  $('#grid').innerHTML=L.length?L.map(a=>{const m=myR(a.id);return `<div class="card" tabindex="0" role="button" data-id="${esc(a.id)}">
+    <div class="p">${poster(a)}${m?`<span class="mine">내 점수 ${m.s}</span>`:''}</div>
+    <div class="b"><h3>${esc(a.title)}</h3><div class="meta">${esc([a.year,a.genre,a.studio].filter(Boolean).join(' · '))}</div>
+    <div class="sc">${a.cnt?`<b>★ ${a.avg}</b><span>/ 10</span>`:`<span>아직 평가 안 함</span>`}</div></div></div>`}).join('')
+    :(all.length?`<div class="empty" style="grid-column:1/-1"><h3>찾는 작품이 없어요</h3>검색어나 장르를 바꿔 보거나 직접 추가해 보세요.</div>`
+    :`<div class="empty" style="grid-column:1/-1"><h3>목록이 비어 있어요</h3>오른쪽 위 ‘애니 추가’로 본 작품을 등록해 보세요.</div>`);
+  if(openId&&$('#dlg').open)renderDlg(false);
+}
+
+async function resolveNames(ids){
+  if(!user?.profiles)return;
+  const need=ids.filter(i=>!(i in names));if(!need.length)return;
+  try{const ps=await user.profiles(need);for(const i of need)names[i]=ps?.[i]?.name||''}catch{}
+  if(openId&&$('#dlg').open)renderReviews();
+}
+
+function renderReviews(){
+  const s=stats(openId);const el=$('#rvList');if(!el)return;
+  const others=s.rv.filter(r=>r.u!==me);
+  el.innerHTML=others.length?others.map(r=>`<li><div class="h"><span>${esc(names[r.u]||'다른 사람')}</span><b>★ ${r.s}</b></div>${r.r?`<p>${esc(r.r)}</p>`:''}</li>`).join(''):`<li class="meta">아직 다른 사람의 평가가 없어요.</li>`;
+  resolveNames(others.map(r=>r.u));
+}
+
+function renderDlg(fresh){
+  const a=anime[openId];if(!a){$('#dlg').close();return}
+  const s=stats(openId), m=myR(openId);
+  if(fresh)draft={s:m?.s||0,r:m?.r||''};
+  const dist=Array.from({length:10},(_,i)=>10-i).map(v=>[v,s.rv.filter(r=>r.s===v).length]);
+  const mx=Math.max(1,...dist.map(d=>d[1]));
+  const focusedId=document.activeElement?.id;
+  $('#dlg').innerHTML=`<div class="dh"><div class="p">${poster(a)}</div><div>
+    <div class="meta">${esc([a.year,a.genre,a.studio].filter(Boolean).join(' · '))}</div>
+    <h2>${esc(a.title)}</h2>
+    <div class="big"><b style="font-size:48px">${s.cnt?s.avg.toFixed(1):'–'}</b><span>${s.cnt?'/ 10 · 내 평점':'첫 평가를 남겨 주세요'}</span></div></div></div>
+  <div class="db">
+    <h3>내 전체 평점</h3>
+    <div class="score" id="score">${Array.from({length:10},(_,i)=>`<button type="button" data-s="${i+1}" class="${draft.s>=i+1?'on':''}" aria-label="${i+1}점">${i+1}</button>`).join('')}</div>
+    <div class="lbl"><span>별로였어요</span><span id="sLbl">${draft.s?draft.s+'점':'점수를 골라 주세요'}</span><span>인생작</span></div>
+    <textarea id="rvTxt" rows="2" maxlength="200" placeholder="한 줄 감상 (선택)">${esc(draft.r)}</textarea>
+    <div class="row">${m?`<button type="button" class="x" id="unrate">내 평점 지우기</button>`:''}<button type="button" class="x" id="delAnime">작품 삭제</button><button type="button" id="close">닫기</button><button type="button" class="pri" id="save">${m?'수정':'저장'}</button></div>
+  </div>`;
+  if(focusedId==='rvTxt'){const t=$('#rvTxt');t.focus();t.setSelectionRange(t.value.length,t.value.length)}
+}
+
+function open(id){openId=id;renderDlg(true);if(!$('#dlg').open)$('#dlg').showModal()}
+
+/* storage */
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({anime,mine:ratings[me]||{}}))}catch{}}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'{}');anime=d.anime||{};ratings={[me]:d.mine||{}}}catch{}}
+
+async function saveMine(next){
+  const prev=ratings[me];ratings={...ratings,[me]:next};render();
+  if(!db){saveLocal();return true}
+  if(!myLoaded){toast('아직 내 평점을 불러오는 중이에요');ratings={...ratings,[me]:prev};render();return false}
+  try{await db.doc('ratings/'+me).set({items:next});return true}
+  catch(e){ratings={...ratings,[me]:prev};render();toast('저장하지 못했어요 (권한을 확인해 주세요)');return false}
+}
+
+async function addAnime(a){
+  const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const doc={...a,by:me,at:Date.now()};
+  if(!db){anime={...anime,[id]:doc};saveLocal();render();return true}
+  try{await db.doc('anime/'+id).set(doc);anime={...anime,[id]:doc};render();return true}
+  catch{toast('추가하지 못했어요 (권한을 확인해 주세요)');return false}
+}
+async function delAnime(id){
+  if(!db){const n={...anime};delete n[id];anime=n;saveLocal();render();return}
+  try{await db.doc('anime/'+id).delete();const n={...anime};delete n[id];anime=n;render()}catch{toast('삭제하지 못했어요')}
+}
+
+/* events */
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-id]');if(c&&!e.target.closest('dialog')){open(c.dataset.id);return}
+  const g=e.target.closest('[data-g]');if(g){genre=g.dataset.g;render();return}
+  if(e.target.closest('[data-add]'))$('#addBtn').click();
+});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card,.poster[data-id]')){e.preventDefault();open(e.target.dataset.id)}});
+$('#q').addEventListener('input',render);
+$('#sort').addEventListener('change',()=>{try{localStorage.setItem(LS+':sort',$('#sort').value)}catch{};render()});
+try{const s=localStorage.getItem(LS+':sort');if(s)$('#sort').value=s}catch{}
+
+$('#dlg').addEventListener('click',async e=>{
+  if(e.target===$('#dlg')){$('#dlg').close();return}
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.s){draft.s=+b.dataset.s;draft.r=$('#rvTxt').value;
+    $('#score').querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.s<=draft.s));$('#sLbl').textContent=draft.s+'점';return}
+  if(b.id==='close'){$('#dlg').close();return}
+  if(b.id==='save'){
+    if(!draft.s){toast('점수를 먼저 골라 주세요');return}
+    const next={...(ratings[me]||{}),[openId]:{s:draft.s,r:$('#rvTxt').value.trim().slice(0,200),at:Date.now()}};
+    if(await saveMine(next)){toast('평점을 저장했어요');$('#dlg').close()}return}
+  if(b.id==='unrate'){const next={...(ratings[me]||{})};delete next[openId];if(await saveMine(next)){toast('내 평점을 지웠어요');renderDlg(true)}return}
+  if(b.id==='delAnime'){
+    if(b.dataset.ok){const id=openId;$('#dlg').close();await delAnime(id);toast('작품을 삭제했어요')}
+    else{b.dataset.ok=1;b.textContent='한 번 더 누르면 삭제';b.style.background='var(--hot)';b.style.color='#fff'}
+  }
+});
+$('#dlg').addEventListener('input',e=>{if(e.target.id==='rvTxt')draft.r=e.target.value});
+$('#dlg').addEventListener('close',()=>{openId=null});
+
+$('#addBtn').addEventListener('click',()=>{$('#addForm').reset();$('#addDlg').showModal();$('#fTitle').focus()});
+$('#addCancel').addEventListener('click',()=>$('#addDlg').close());
+$('#addForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const t=$('#fTitle').value.trim();if(!t)return;
+  if(Object.values(anime).some(a=>a.title.replace(/\s/g,'')===t.replace(/\s/g,''))){toast('이미 있는 작품이에요');return}
+  const y=parseInt($('#fYear').value,10);
+  const ok=await addAnime({title:t.slice(0,80),year:y>1900&&y<2101?y:null,genre:$('#fGenre').value.trim().slice(0,20),studio:$('#fStudio').value.trim().slice(0,40)});
+  if(ok){$('#addDlg').close();toast(`‘${t}’을(를) 추가했어요`)}
+});
+
+/* backup */
+$('#exportBtn').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify({app:'anirate',v:1,anime,mine:ratings[me]||{}},null,2)],{type:'application/json'});
+  const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`애니평점-백업-${day}.json`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('백업 파일을 저장했어요');
+});
+$('#importBtn').addEventListener('click',()=>$('#importFile').click());
+$('#importFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=='anirate'||typeof d.anime!=='object')throw 0;
+    anime=d.anime||{};ratings={[me]:d.mine||{}};saveLocal();render();toast('백업을 불러왔어요')}
+  catch{toast('이 파일은 애니 평점 백업이 아니에요')}
+});
+
+/* boot */
+const SEED=[["진격의 거인",2013,"다크 판타지","WIT STUDIO"],["귀멸의 칼날",2019,"액션","ufotable"],["강철의 연금술사 BROTHERHOOD",2009,"판타지","본즈"],["카우보이 비밥",1998,"SF","선라이즈"],["너의 이름은.",2016,"로맨스","코믹스 웨이브 필름"],["센과 치히로의 행방불명",2001,"판타지","스튜디오 지브리"],["주술회전",2020,"액션","MAPPA"],["스파이 패밀리",2022,"코미디","WIT STUDIO · CloverWorks"],["장송의 프리렌",2023,"판타지","매드하우스"],["바이올렛 에버가든",2018,"드라마","교토 애니메이션"],["체인소 맨",2022,"액션","MAPPA"],["원펀맨",2015,"코미디","매드하우스"]];
+let fresh=true;try{fresh=localStorage.getItem(LS)===null}catch{}
+loadLocal();
+if(fresh){SEED.forEach(([title,year,genre,studio],i)=>anime['s'+String(i+1).padStart(2,'0')]={title,year,genre,studio,by:me,at:i});saveLocal()}
+render();
+}
+</script>
+</body>
+</html>
