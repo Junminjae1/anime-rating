@@ -71,6 +71,11 @@ dialog::backdrop{background:#0b0818b0}
 .dh .p svg{width:100%;height:100%;display:block}
 .p img,.poster img{width:100%;height:100%;object-fit:cover;display:block}
 .imgbtn{display:grid;gap:6px;margin-top:8px}.imgbtn button{min-height:36px;padding:0 8px;font-size:13px;background:#ffffff1f;color:#fff}
+.card .cnt{position:absolute;left:8px;top:8px;background:#000a;color:#fff;font-weight:700;font-size:13px;border-radius:99px;padding:2px 9px}
+.seas{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.seas button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:0 12px;text-align:left;padding:10px 14px;font-weight:500}
+.seas button>b{font-size:16px}.seas .sc{margin:0;grid-row:span 2;align-self:center}.seas .sc b{font-size:16px}
+.back{min-height:32px;padding:0 10px;font-size:13px;background:#ffffff1f;color:#fff;margin-bottom:6px}
 #dlg.drop{outline:4px dashed var(--sky);outline-offset:-8px}
 .dh h2{font-size:clamp(26px,4vw,34px);margin:4px 0 8px}
 .dh .meta{color:#c9c1ea}
@@ -142,11 +147,16 @@ form.add label{display:grid;gap:4px;font-size:14px;font-weight:500}
 </div></footer>
 
 <dialog id="dlg"></dialog>
+<datalist id="serList"></datalist>
 <input type="file" id="imgFile" accept="image/*" hidden>
 <dialog id="addDlg">
   <form class="add" id="addForm">
     <h2>애니 추가</h2>
-    <label>제목<input id="fTitle" required maxlength="80" placeholder="예: 슈타인즈 게이트"></label>
+    <label>제목<input id="fTitle" maxlength="80" placeholder="예: 슈타인즈 게이트"></label>
+    <div class="two">
+      <label>시리즈 (선택)<input id="fSer" list="serList" maxlength="80" placeholder="예: 리제로"></label>
+      <label>시즌<input id="fSea" maxlength="30" placeholder="예: 5기"></label>
+    </div>
     <div class="two">
       <label>종류<select id="fKind"><option>애니메이션</option><option>극장판</option></select></label>
       <label>상태<select id="fSt"><option>볼 예정</option><option>보는 중</option><option>완료</option></select></label>
@@ -192,7 +202,7 @@ function poster(a){
 }
 
 
-function save(){try{localStorage.setItem(LS,JSON.stringify({v:2,notion:1,items}));return true}catch(e){toast(e?.name==='QuotaExceededError'?'저장 공간이 꽉 찼어요. 썸네일 몇 개를 지워 주세요':'저장하지 못했어요');return false}}
+function save(){try{localStorage.setItem(LS,JSON.stringify({v:2,notion:1,ser:1,items}));return true}catch(e){toast(e?.name==='QuotaExceededError'?'저장 공간이 꽉 찼어요. 썸네일 몇 개를 지워 주세요':'저장하지 못했어요');return false}}
 const art=a=>/^data:image\/(jpeg|png|webp);base64,/.test(a.img||'')?`<img src="${a.img}" alt="">`:poster(a);
 async function shrink(file){
   if(!file||!file.type.startsWith('image/'))throw new Error('type');
@@ -208,7 +218,7 @@ async function shrink(file){
 async function setImg(file){
   if(!openId)return;
   let img;try{img=await shrink(file)}catch{toast('이미지 파일만 올릴 수 있어요');return}
-  const id=openId,prev=items[id];grab();
+  const id=openId,prev=items[id];if(!prev)return;grab();
   items={...items,[id]:{...prev,img}};
   if(!save()){items={...items,[id]:prev};return}
   render();renderDlg();toast('썸네일을 바꿨어요');
@@ -226,18 +236,47 @@ function mergeNotion(){
   const have=new Set(Object.values(items).map(a=>norm(a.title)));
   NOTION.forEach((n,i)=>{if(!have.has(norm(n.title)))items['n'+String(i+1).padStart(2,'0')]={...n}});
 }
+// 노션에서 가져온 작품을 시리즈·시즌으로 묶기 (한 번만)
+const SERIES={"최애의아이(2기까지) 별 4개!":["최애의 아이","1~2기"],"그 비스크돌을 사랑을 한다":["그 비스크돌은 사랑을 한다","1기"],"그비스크돌은 사랑을한다 2기":["그 비스크돌은 사랑을 한다","2기"],
+"체인소맨":["체인소 맨","1기"],"체인소맨-레제편":["체인소 맨","레제편 (극장판)"],"장송의프리렌":["장송의 프리렌","1기"],"장송의 프리렌 2기":["장송의 프리렌","2기"],
+"역시 내 청춘 러브코메디는 잘못됐다":["역시 내 청춘 러브코메디는 잘못됐다","1기"],"역시 내 청춘 러브코메디는 잘못됐다2기":["역시 내 청춘 러브코메디는 잘못됐다","2기"],"역시 내 청춘 러브코메디는 잘못됐다3기":["역시 내 청춘 러브코메디는 잘못됐다","3기"],
+"리제로":["리제로","1기"],"리제로2기":["리제로","2기"],"리제로3기":["리제로","3기"],"리제로 4기":["리제로","4기"],
+"카구야님은 고백받고싶어1기":["카구야님은 고백받고 싶어","1기"],"카구야님은 고백받고싶어2기":["카구야님은 고백받고 싶어","2기"],"카구야님은 고백받고싶어3기":["카구야님은 고백받고 싶어","3기"],"카구야님 4기(영화)":["카구야님은 고백받고 싶어","4기 (극장판)"]};
+function applySeries(){
+  const m={};for(const [t,v] of Object.entries(SERIES))m[norm(t)]=v;
+  for(const [id,a] of Object.entries(items)){const v=m[norm(a.title)];if(v&&!a.ser)items[id]={...a,ser:v[0],sea:v[1]}}
+}
 function load(){
   let d=null;try{d=JSON.parse(localStorage.getItem(LS)||'null')}catch{}
-  if(d&&d.items){items=d.items;if(!d.notion){mergeNotion();save()}return}
+  if(d&&d.items){items=d.items;if(!d.notion)mergeNotion();if(!d.ser){applySeries();save()}return}
   let o=null;try{o=JSON.parse(localStorage.getItem(LS1)||'null')}catch{}
-  items=o?fromV1(o):{};mergeNotion();save();
+  items=o?fromV1(o):{};mergeNotion();applySeries();save();
 }
+
+const seaNo=a=>{const n=parseInt(a.sea,10);return isNaN(n)?999:n};
+const fmt=s=>Number.isInteger(s/2)?String(s/2):(s/2).toFixed(1).replace(/\.0$/,'');
+function entries(){
+  const g={},out=[];
+  for(const [id,a] of Object.entries(items)){const x={id,...a};if(a.ser)(g[a.ser]??=[]).push(x);else out.push({key:id,id,title:a.title,list:[x]})}
+  for(const [name,L] of Object.entries(g)){L.sort((a,b)=>seaNo(a)-seaNo(b)||String(a.done||'9').localeCompare(String(b.done||'9'))||a.at-b.at);out.push({key:'ser:'+name,ser:name,title:name,list:L})}
+  for(const e of out){
+    const r=e.list.filter(a=>a.s);
+    e.s=r.length?r.reduce((n,a)=>n+a.s,0)/r.length:0;
+    e.done=e.list.map(a=>a.done||'').sort().pop();
+    e.at=Math.max(...e.list.map(a=>a.at||0));
+    e.img=(e.list.find(a=>a.img)||{}).img;
+    e.st=e.list.some(a=>a.st==='보는 중')?'보는 중':e.list.every(a=>a.st==='볼 예정')?'볼 예정':'완료';
+    e.kind=e.list[0].kind;
+  }
+  return out;
+}
+const attr=e=>e.ser?`data-ser="${esc(e.ser)}"`:`data-id="${esc(e.id)}"`;
 
 function list(){
   const q=$('#q').value.trim().toLowerCase();
-  let L=Object.entries(items).map(([id,a])=>({id,...a}));
-  if(filter!=='전체')L=L.filter(a=>a.st===filter||a.kind===filter);
-  if(q)L=L.filter(a=>[a.title,a.maker,a.r,a.kind].join(' ').toLowerCase().includes(q));
+  let L=entries();
+  if(filter!=='전체')L=L.filter(e=>e.list.some(a=>a.st===filter||a.kind===filter));
+  if(q)L=L.filter(e=>[e.ser,...e.list.flatMap(a=>[a.title,a.sea,a.maker,a.r,a.kind])].join(' ').toLowerCase().includes(q));
   const by={score:(a,b)=>b.s-a.s||String(b.done).localeCompare(String(a.done)),
     done:(a,b)=>String(b.done||'').localeCompare(String(a.done||''))||b.at-a.at,
     new:(a,b)=>b.at-a.at, title:(a,b)=>a.title.localeCompare(b.title,'ko')};
@@ -246,62 +285,92 @@ function list(){
 
 function render(){
   const all=Object.entries(items).map(([id,a])=>({id,...a}));
-  const rated=all.filter(a=>a.s).sort((a,b)=>b.s-a.s||String(b.done||'').localeCompare(String(a.done||'')));
+  const E=entries();
+  const rated=all.filter(a=>a.s);
   const cnt=k=>all.filter(a=>a.st===k).length;
   const kinds=[...new Set(all.map(a=>a.kind).filter(k=>k&&k!=='애니메이션'))];
   const chips=['전체',...STS,...kinds];
-  $('#chips').innerHTML=chips.map(g=>`<button aria-pressed="${g===filter}" data-g="${esc(g)}">${esc(g)} <span class="meta">${g==='전체'?all.length:all.filter(a=>a.st===g||a.kind===g).length}</span></button>`).join('');
+  $('#chips').innerHTML=chips.map(g=>`<button aria-pressed="${g===filter}" data-g="${esc(g)}">${esc(g)} <span class="meta">${g==='전체'?E.length:E.filter(e=>e.list.some(a=>a.st===g||a.kind===g)).length}</span></button>`).join('');
+  $('#serList').innerHTML=E.filter(e=>e.ser).map(e=>`<option value="${esc(e.ser)}">`).join('');
   const avg=rated.length?(rated.reduce((n,a)=>n+a.s,0)/rated.length/2).toFixed(1):'–';
   const dist=[5,4.5,4,3.5,3,2.5,2,1.5,1,.5].map(v=>[v,rated.filter(a=>a.s===v*2).length]).filter(d=>d[1]);
   const mx=Math.max(1,...dist.map(d=>d[1]));
   if(!all.length){
     $('#hero').innerHTML=`<div class="poster" style="background:#ffffff12"></div><div><div class="eyebrow">아직 기록이 없어요</div><h1>본 애니를 추가하고<br>첫 별점을 남겨 보세요</h1><button class="pri" data-add>+ 애니 추가</button></div>`;
   }else{
-    const f=rated[0]||all[0];
-    $('#hero').innerHTML=`<div class="poster" data-id="${esc(f.id)}" role="button" tabindex="0" aria-label="${esc(f.title)} 열기">${art(f)}</div>
-    <div><div class="eyebrow">${rated.length?'내 최고 별점':'아직 별점이 없어요'}</div>
+    const top=[...E].sort((a,b)=>b.s-a.s||String(b.done).localeCompare(String(a.done)));
+    const f=top[0];
+    $('#hero').innerHTML=`<div class="poster" ${attr(f)} role="button" tabindex="0" aria-label="${esc(f.title)} 열기">${art(f)}</div>
+    <div><div class="eyebrow">${f.s?'내 최고 별점':'아직 별점이 없어요'}</div>
       <h1>${esc(f.title)}</h1>
-      <div class="big">${f.s?`<b>★ ${num(f.s)}</b><span>${esc([f.kind,f.done&&f.done+' 완료'].filter(Boolean).join(' · '))}</span>`:''}</div>
-      <div class="kpi"><div><b>${cnt('완료')}</b>본 작품</div><div><b>${avg}</b>평균 별점</div><div><b>${cnt('보는 중')}</b>보는 중</div><div><b>${cnt('볼 예정')}</b>볼 예정</div></div>
+      <div class="big">${f.s?`<b>★ ${fmt(f.s)}</b><span>${esc([f.ser?`시즌 ${f.list.length}개 평균`:f.kind,f.done&&f.done+' 완료'].filter(Boolean).join(' · '))}</span>`:''}</div>
+      <div class="kpi"><div><b>${cnt('완료')}</b>다 본 시즌·작품</div><div><b>${avg}</b>평균 별점</div><div><b>${cnt('보는 중')}</b>보는 중</div><div><b>${cnt('볼 예정')}</b>볼 예정</div></div>
       ${dist.length?`<div class="hd">${dist.map(([v,n])=>`<div><span>★ ${v}</span><i style="width:${n/mx*100}%"></i><span>${n}</span></div>`).join('')}</div>`:''}
     </div>`;
   }
   const L=list();
-  $('#grid').innerHTML=L.length?L.map(a=>`<div class="card" tabindex="0" role="button" data-id="${esc(a.id)}">
-    <div class="p">${art(a)}${a.st!=='완료'?`<span class="mine ${a.st==='볼 예정'?'todo':''}">${esc(a.st)}</span>`:''}</div>
-    <div class="b"><h3>${esc(a.title)}</h3><div class="meta">${esc([a.kind!=='애니메이션'&&a.kind,a.done,a.maker].filter(Boolean).join(' · ')||a.st)}</div>
-    <div class="sc">${a.s?`<b>${stars(a.s)}</b><span>${num(a.s)}</span>`:`<span>별점 없음</span>`}</div></div></div>`).join('')
+  $('#grid').innerHTML=L.length?L.map(e=>{const a=e.list[0];return `<div class="card" tabindex="0" role="button" ${attr(e)}>
+    <div class="p">${art(e)}${e.ser?`<span class="cnt">시즌 ${e.list.length}</span>`:''}${e.st!=='완료'?`<span class="mine ${e.st==='볼 예정'?'todo':''}">${esc(e.st)}</span>`:''}</div>
+    <div class="b"><h3>${esc(e.title)}</h3><div class="meta">${esc(e.ser?e.list.map(x=>x.sea||x.title).join(' · '):[a.kind!=='애니메이션'&&a.kind,a.done,a.maker].filter(Boolean).join(' · ')||a.st)}</div>
+    <div class="sc">${e.s?`<b>${stars(Math.round(e.s))}</b><span>${fmt(e.s)}${e.ser?' 평균':''}</span>`:`<span>별점 없음</span>`}</div></div></div>`}).join('')
     :`<div class="empty" style="grid-column:1/-1"><h3>찾는 작품이 없어요</h3>검색어나 필터를 바꿔 보거나 직접 추가해 보세요.</div>`;
 }
 
+let openSer=null;
+const imgBtns=(has)=>`<div class="imgbtn"><button type="button" id="imgUp">${has?'썸네일 바꾸기':'썸네일 올리기'}</button>${has?'<button type="button" id="imgDel">썸네일 지우기</button>':''}</div>`;
 function renderDlg(){
+  if(openSer!==null){
+    const e=entries().find(x=>x.ser===openSer);if(!e){$('#dlg').close();return}
+    openId=e.list[0].id;
+    $('#dlg').innerHTML=`<div class="dh"><div><div class="p">${art(e)}</div>${imgBtns(!!e.list[0].img)}</div><div>
+      <div class="meta">시리즈 · 시즌 ${e.list.length}개</div>
+      <h2>${esc(e.ser)}</h2>
+      <div class="big"><b style="font-size:44px">${e.s?'★ '+fmt(e.s):'–'}</b><span>${e.s?'/ 5 평균':'아직 별점이 없어요'}</span></div></div></div>
+    <div class="db">
+      <h3>시즌</h3>
+      <ul class="seas">${e.list.map(a=>`<li><button type="button" data-open="${esc(a.id)}">
+        <b>${esc(a.sea||a.title)}</b>
+        <span class="sc">${a.s?`<b>${stars(a.s)}</b><span>${fmt(a.s)}</span>`:`<span>${esc(a.st)}</span>`}</span>
+        <span class="meta">${esc(a.done||(a.s?a.st:''))}</span></button></li>`).join('')}</ul>
+      <button type="button" id="addSea">+ 시즌 추가</button>
+      <label class="meta">시리즈 이름<input id="serName" value="${esc(e.ser)}" maxlength="80"></label>
+      <div class="row"><button type="button" id="close">닫기</button><button type="button" class="pri" id="saveSer">이름 저장</button></div>
+    </div>`;
+    return;
+  }
   const a=items[openId];if(!a){$('#dlg').close();return}
   const d=draft;
-  $('#dlg').innerHTML=`<div class="dh"><div><div class="p">${art(a)}</div><div class="imgbtn"><button type="button" id="imgUp">${a.img?'썸네일 바꾸기':'썸네일 올리기'}</button>${a.img?'<button type="button" id="imgDel">썸네일 지우기</button>':''}</div></div><div>
+  $('#dlg').innerHTML=`<div class="dh"><div><div class="p">${art(a)}</div>${imgBtns(!!a.img)}</div><div>
+    ${a.ser?`<button type="button" class="back" id="toSer">← ${esc(a.ser)}</button>`:''}
     <div class="meta">${esc([a.kind,a.maker].filter(Boolean).join(' · '))}</div>
-    <h2>${esc(a.title)}</h2>
-    <div class="big"><b style="font-size:44px">${d.s?'★ '+num(d.s):'–'}</b><span>${d.s?'/ 5':'별점을 골라 주세요'}</span></div></div></div>
+    <h2>${esc(a.ser?(a.ser+' '+(a.sea||'')).trim():a.title)}</h2>
+    <div class="big"><b style="font-size:44px">${d.s?'★ '+fmt(d.s):'–'}</b><span>${d.s?'/ 5':'별점을 골라 주세요'}</span></div></div></div>
   <div class="db">
     <div class="seg" id="seg">${STS.map(s=>`<button type="button" data-st="${s}" class="${d.st===s?'on':''}">${s}</button>`).join('')}</div>
     <h3>별점</h3>
     <div class="score" id="score">${Array.from({length:10},(_,i)=>`<button type="button" data-s="${i+1}" class="${d.s>=i+1?'on':''}" aria-label="별 ${(i+1)/2}개">${(i+1)%2?'½':(i+1)/2}</button>`).join('')}</div>
     <div class="lbl"><span>별로였어요</span><span>인생작</span></div>
+    <div class="two"><label class="meta">시리즈<input id="dSer" list="serList" value="${esc(a.ser||'')}" maxlength="80" placeholder="없으면 비워 두기"></label><label class="meta">시즌<input id="dSea" value="${esc(a.sea||'')}" maxlength="30" placeholder="예: 2기, 극장판"></label></div>
     <div class="two"><label class="meta">제목<input id="dTitle" value="${esc(a.title)}" maxlength="80"></label><label class="meta">다 본 날<input id="dDone" type="date" value="${esc(d.done)}"></label></div>
-    <p class="meta" style="margin:0">썸네일은 이미지 파일을 이 창에 끌어다 놓거나, 복사한 이미지를 붙여넣어도(⌘V) 바뀌어요.</p>
+    <p class="meta" style="margin:0">같은 시리즈 이름을 적으면 한 카드로 묶여요. 썸네일은 이미지를 이 창에 끌어다 놓거나 붙여넣어도(⌘V) 바뀌어요.</p>
     <label class="meta">소감<textarea id="rvTxt" rows="7" maxlength="5000" placeholder="어땠는지 자유롭게 적어 두세요">${esc(d.r)}</textarea></label>
-    <div class="row"><button type="button" class="x" id="delAnime">작품 삭제</button><button type="button" id="close">닫기</button><button type="button" class="pri" id="save">저장</button></div>
+    <div class="row"><button type="button" class="x" id="delAnime">${a.ser?'이 시즌 삭제':'작품 삭제'}</button><button type="button" id="close">닫기</button><button type="button" class="pri" id="save">저장</button></div>
   </div>`;
 }
-function open(id){const a=items[id];openId=id;draft={s:a.s||0,r:a.r||'',st:a.st||'볼 예정',done:a.done||''};renderDlg();if(!$('#dlg').open)$('#dlg').showModal();$('#dlg').scrollTop=0}
-function grab(){draft.r=$('#rvTxt').value;draft.done=$('#dDone').value}
+function show(){if(!$('#dlg').open)$('#dlg').showModal();$('#dlg').scrollTop=0}
+function open(id){const a=items[id];if(!a)return;openSer=null;openId=id;draft={s:a.s||0,r:a.r||'',st:a.st||'볼 예정',done:a.done||''};renderDlg();show()}
+function openS(name){openSer=name;renderDlg();show()}
+function grab(){if(!$('#rvTxt'))return;draft.r=$('#rvTxt').value;draft.done=$('#dDone').value}
+function after(ser){if(ser&&Object.values(items).some(a=>a.ser===ser))openS(ser);else $('#dlg').close()}
 
 document.addEventListener('click',e=>{
   if(e.target.closest('dialog'))return;
+  const s=e.target.closest('[data-ser]');if(s){openS(s.dataset.ser);return}
   const c=e.target.closest('[data-id]');if(c){open(c.dataset.id);return}
   const g=e.target.closest('[data-g]');if(g){filter=g.dataset.g;render();return}
   if(e.target.closest('[data-add]'))$('#addBtn').click();
 });
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card,.poster[data-id]')){e.preventDefault();open(e.target.dataset.id)}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card,.poster[role=button]')){e.preventDefault();e.target.dataset.ser!==undefined?openS(e.target.dataset.ser):open(e.target.dataset.id)}});
 $('#q').addEventListener('input',render);
 $('#sort').addEventListener('change',()=>{try{localStorage.setItem(LS+':sort',$('#sort').value)}catch{};render()});
 try{const s=localStorage.getItem(LS+':sort');if(s&&[...$('#sort').options].some(o=>o.value===s))$('#sort').value=s}catch{}
@@ -309,20 +378,36 @@ try{const s=localStorage.getItem(LS+':sort');if(s&&[...$('#sort').options].some(
 $('#dlg').addEventListener('click',e=>{
   if(e.target===$('#dlg')){$('#dlg').close();return}
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.open){open(b.dataset.open);return}
   if(b.dataset.s){grab();const v=+b.dataset.s;draft.s=draft.s===v?0:v;if(draft.s&&draft.st==='볼 예정')draft.st='완료';renderDlg();return}
   if(b.dataset.st){grab();draft.st=b.dataset.st;if(draft.st==='완료'&&!draft.done)draft.done=today();renderDlg();return}
   if(b.id==='imgUp'){$('#imgFile').click();return}
   if(b.id==='imgDel'){grab();const n={...items[openId]};delete n.img;items={...items,[openId]:n};save();render();renderDlg();toast('썸네일을 지웠어요');return}
   if(b.id==='close'){$('#dlg').close();return}
-  if(b.id==='save'){grab();const t=$('#dTitle').value.trim()||items[openId].title;
-    items={...items,[openId]:{...items[openId],title:t.slice(0,80),s:draft.s,r:draft.r.slice(0,5000),st:draft.st,done:draft.done}};
-    save();render();$('#dlg').close();toast('저장했어요');return}
+  if(b.id==='toSer'){openS(items[openId].ser);return}
+  if(b.id==='addSea'){
+    const L=Object.values(items).filter(a=>a.ser===openSer);
+    const n=Math.max(0,...L.map(a=>parseInt(a.sea,10)).filter(x=>!isNaN(x)))+1;
+    const id='a'+Date.now().toString(36),sea=n+'기';
+    items={...items,[id]:{title:openSer+' '+sea,ser:openSer,sea,kind:L[0]?.kind||'애니메이션',maker:L[0]?.maker||'',st:'볼 예정',s:0,r:'',done:'',at:Date.now()}};
+    save();render();open(id);return}
+  if(b.id==='saveSer'){
+    const nn=$('#serName').value.trim().slice(0,80);if(!nn||nn===openSer)return;
+    const n={};for(const [id,a] of Object.entries(items))n[id]=a.ser===openSer?{...a,ser:nn}:a;
+    items=n;save();render();openS(nn);toast('시리즈 이름을 바꿨어요');return}
+  if(b.id==='save'){grab();const prev=items[openId];
+    const ser=$('#dSer').value.trim().slice(0,80),sea=$('#dSea').value.trim().slice(0,30);
+    const t=$('#dTitle').value.trim()||(ser?(ser+' '+sea).trim():prev.title);
+    const n={...prev,title:t.slice(0,80),s:draft.s,r:draft.r.slice(0,5000),st:draft.st,done:draft.done,ser,sea};
+    if(!ser){delete n.ser;delete n.sea}
+    items={...items,[openId]:n};
+    save();render();toast('저장했어요');after(ser);return}
   if(b.id==='delAnime'){
-    if(b.dataset.ok){const n={...items};delete n[openId];items=n;save();render();$('#dlg').close();toast('삭제했어요')}
+    if(b.dataset.ok){const ser=items[openId].ser;const n={...items};delete n[openId];items=n;save();render();toast('삭제했어요');after(ser)}
     else{b.dataset.ok=1;b.textContent='한 번 더 누르면 삭제';b.classList.add('pri')}
   }
 });
-$('#dlg').addEventListener('close',()=>{openId=null});
+$('#dlg').addEventListener('close',()=>{openId=null;openSer=null});
 $('#imgFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)setImg(f)});
 const dlg=$('#dlg');
 dlg.addEventListener('dragover',e=>{e.preventDefault();dlg.classList.add('drop')});
@@ -334,10 +419,14 @@ $('#addBtn').addEventListener('click',()=>{$('#addForm').reset();$('#addDlg').sh
 $('#addCancel').addEventListener('click',()=>$('#addDlg').close());
 $('#addForm').addEventListener('submit',e=>{
   e.preventDefault();
-  const t=$('#fTitle').value.trim();if(!t)return;
+  const ser=$('#fSer').value.trim().slice(0,80),sea=$('#fSea').value.trim().slice(0,30);
+  const t=$('#fTitle').value.trim()||(ser?(ser+' '+sea).trim():'');
+  if(!t){toast('제목이나 시리즈를 적어 주세요');return}
   if(Object.values(items).some(a=>norm(a.title)===norm(t))){toast('이미 있는 작품이에요');return}
   const id='a'+Date.now().toString(36);const st=$('#fSt').value;
-  items={...items,[id]:{title:t.slice(0,80),kind:$('#fKind').value,maker:$('#fMaker').value.trim().slice(0,40),st,s:0,r:'',done:st==='완료'?today():'',at:Date.now()}};
+  const it={title:t.slice(0,80),kind:$('#fKind').value,maker:$('#fMaker').value.trim().slice(0,40),st,s:0,r:'',done:st==='완료'?today():'',at:Date.now()};
+  if(ser){it.ser=ser;it.sea=sea}
+  items={...items,[id]:it};
   save();render();$('#addDlg').close();open(id);
 });
 
