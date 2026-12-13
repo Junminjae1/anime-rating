@@ -69,6 +69,9 @@ dialog::backdrop{background:#0b0818b0}
 .dh{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;padding:20px;background:var(--deep);color:#fff}
 .dh .p{border-radius:10px;overflow:hidden;aspect-ratio:5/7}
 .dh .p svg{width:100%;height:100%;display:block}
+.p img,.poster img{width:100%;height:100%;object-fit:cover;display:block}
+.imgbtn{display:grid;gap:6px;margin-top:8px}.imgbtn button{min-height:36px;padding:0 8px;font-size:13px;background:#ffffff1f;color:#fff}
+#dlg.drop{outline:4px dashed var(--sky);outline-offset:-8px}
 .dh h2{font-size:clamp(26px,4vw,34px);margin:4px 0 8px}
 .dh .meta{color:#c9c1ea}
 .db{padding:20px;display:grid;gap:14px}
@@ -139,6 +142,7 @@ form.add label{display:grid;gap:4px;font-size:14px;font-weight:500}
 </div></footer>
 
 <dialog id="dlg"></dialog>
+<input type="file" id="imgFile" accept="image/*" hidden>
 <dialog id="addDlg">
   <form class="add" id="addForm">
     <h2>애니 추가</h2>
@@ -188,7 +192,27 @@ function poster(a){
 }
 
 
-function save(){try{localStorage.setItem(LS,JSON.stringify({v:2,notion:1,items}))}catch{}}
+function save(){try{localStorage.setItem(LS,JSON.stringify({v:2,notion:1,items}));return true}catch(e){toast(e?.name==='QuotaExceededError'?'저장 공간이 꽉 찼어요. 썸네일 몇 개를 지워 주세요':'저장하지 못했어요');return false}}
+const art=a=>/^data:image\/(jpeg|png|webp);base64,/.test(a.img||'')?`<img src="${a.img}" alt="">`:poster(a);
+async function shrink(file){
+  if(!file||!file.type.startsWith('image/'))throw new Error('type');
+  const url=URL.createObjectURL(file);
+  try{
+    const im=new Image();im.src=url;await im.decode();
+    const W=300,H=420,c=document.createElement('canvas');c.width=W;c.height=H;
+    const r=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*r,h=im.naturalHeight*r;
+    c.getContext('2d').drawImage(im,(W-w)/2,(H-h)/2,w,h);
+    return c.toDataURL('image/jpeg',.8);
+  }finally{URL.revokeObjectURL(url)}
+}
+async function setImg(file){
+  if(!openId)return;
+  let img;try{img=await shrink(file)}catch{toast('이미지 파일만 올릴 수 있어요');return}
+  const id=openId,prev=items[id];grab();
+  items={...items,[id]:{...prev,img}};
+  if(!save()){items={...items,[id]:prev};return}
+  render();renderDlg();toast('썸네일을 바꿨어요');
+}
 function fromV1(d){
   const out={};const mine=d.mine||{};
   for(const [id,a] of Object.entries(d.anime||{})){
@@ -234,7 +258,7 @@ function render(){
     $('#hero').innerHTML=`<div class="poster" style="background:#ffffff12"></div><div><div class="eyebrow">아직 기록이 없어요</div><h1>본 애니를 추가하고<br>첫 별점을 남겨 보세요</h1><button class="pri" data-add>+ 애니 추가</button></div>`;
   }else{
     const f=rated[0]||all[0];
-    $('#hero').innerHTML=`<div class="poster" data-id="${esc(f.id)}" role="button" tabindex="0" aria-label="${esc(f.title)} 열기">${poster(f)}</div>
+    $('#hero').innerHTML=`<div class="poster" data-id="${esc(f.id)}" role="button" tabindex="0" aria-label="${esc(f.title)} 열기">${art(f)}</div>
     <div><div class="eyebrow">${rated.length?'내 최고 별점':'아직 별점이 없어요'}</div>
       <h1>${esc(f.title)}</h1>
       <div class="big">${f.s?`<b>★ ${num(f.s)}</b><span>${esc([f.kind,f.done&&f.done+' 완료'].filter(Boolean).join(' · '))}</span>`:''}</div>
@@ -244,7 +268,7 @@ function render(){
   }
   const L=list();
   $('#grid').innerHTML=L.length?L.map(a=>`<div class="card" tabindex="0" role="button" data-id="${esc(a.id)}">
-    <div class="p">${poster(a)}${a.st!=='완료'?`<span class="mine ${a.st==='볼 예정'?'todo':''}">${esc(a.st)}</span>`:''}</div>
+    <div class="p">${art(a)}${a.st!=='완료'?`<span class="mine ${a.st==='볼 예정'?'todo':''}">${esc(a.st)}</span>`:''}</div>
     <div class="b"><h3>${esc(a.title)}</h3><div class="meta">${esc([a.kind!=='애니메이션'&&a.kind,a.done,a.maker].filter(Boolean).join(' · ')||a.st)}</div>
     <div class="sc">${a.s?`<b>${stars(a.s)}</b><span>${num(a.s)}</span>`:`<span>별점 없음</span>`}</div></div></div>`).join('')
     :`<div class="empty" style="grid-column:1/-1"><h3>찾는 작품이 없어요</h3>검색어나 필터를 바꿔 보거나 직접 추가해 보세요.</div>`;
@@ -253,7 +277,7 @@ function render(){
 function renderDlg(){
   const a=items[openId];if(!a){$('#dlg').close();return}
   const d=draft;
-  $('#dlg').innerHTML=`<div class="dh"><div class="p">${poster(a)}</div><div>
+  $('#dlg').innerHTML=`<div class="dh"><div><div class="p">${art(a)}</div><div class="imgbtn"><button type="button" id="imgUp">${a.img?'썸네일 바꾸기':'썸네일 올리기'}</button>${a.img?'<button type="button" id="imgDel">썸네일 지우기</button>':''}</div></div><div>
     <div class="meta">${esc([a.kind,a.maker].filter(Boolean).join(' · '))}</div>
     <h2>${esc(a.title)}</h2>
     <div class="big"><b style="font-size:44px">${d.s?'★ '+num(d.s):'–'}</b><span>${d.s?'/ 5':'별점을 골라 주세요'}</span></div></div></div>
@@ -263,6 +287,7 @@ function renderDlg(){
     <div class="score" id="score">${Array.from({length:10},(_,i)=>`<button type="button" data-s="${i+1}" class="${d.s>=i+1?'on':''}" aria-label="별 ${(i+1)/2}개">${(i+1)%2?'½':(i+1)/2}</button>`).join('')}</div>
     <div class="lbl"><span>별로였어요</span><span>인생작</span></div>
     <div class="two"><label class="meta">제목<input id="dTitle" value="${esc(a.title)}" maxlength="80"></label><label class="meta">다 본 날<input id="dDone" type="date" value="${esc(d.done)}"></label></div>
+    <p class="meta" style="margin:0">썸네일은 이미지 파일을 이 창에 끌어다 놓거나, 복사한 이미지를 붙여넣어도(⌘V) 바뀌어요.</p>
     <label class="meta">소감<textarea id="rvTxt" rows="7" maxlength="5000" placeholder="어땠는지 자유롭게 적어 두세요">${esc(d.r)}</textarea></label>
     <div class="row"><button type="button" class="x" id="delAnime">작품 삭제</button><button type="button" id="close">닫기</button><button type="button" class="pri" id="save">저장</button></div>
   </div>`;
@@ -286,6 +311,8 @@ $('#dlg').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.s){grab();const v=+b.dataset.s;draft.s=draft.s===v?0:v;if(draft.s&&draft.st==='볼 예정')draft.st='완료';renderDlg();return}
   if(b.dataset.st){grab();draft.st=b.dataset.st;if(draft.st==='완료'&&!draft.done)draft.done=today();renderDlg();return}
+  if(b.id==='imgUp'){$('#imgFile').click();return}
+  if(b.id==='imgDel'){grab();const n={...items[openId]};delete n.img;items={...items,[openId]:n};save();render();renderDlg();toast('썸네일을 지웠어요');return}
   if(b.id==='close'){$('#dlg').close();return}
   if(b.id==='save'){grab();const t=$('#dTitle').value.trim()||items[openId].title;
     items={...items,[openId]:{...items[openId],title:t.slice(0,80),s:draft.s,r:draft.r.slice(0,5000),st:draft.st,done:draft.done}};
@@ -296,6 +323,12 @@ $('#dlg').addEventListener('click',e=>{
   }
 });
 $('#dlg').addEventListener('close',()=>{openId=null});
+$('#imgFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)setImg(f)});
+const dlg=$('#dlg');
+dlg.addEventListener('dragover',e=>{e.preventDefault();dlg.classList.add('drop')});
+dlg.addEventListener('dragleave',e=>{if(e.target===dlg)dlg.classList.remove('drop')});
+dlg.addEventListener('drop',e=>{e.preventDefault();dlg.classList.remove('drop');const f=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/'));if(f)setImg(f)});
+document.addEventListener('paste',e=>{if(!openId)return;const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();setImg(f)}});
 
 $('#addBtn').addEventListener('click',()=>{$('#addForm').reset();$('#addDlg').showModal();$('#fTitle').focus()});
 $('#addCancel').addEventListener('click',()=>$('#addDlg').close());
