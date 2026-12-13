@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>애니 평점</title>
-<meta name="description" content="내가 본 애니메이션에 10점 만점 평점과 한 줄 감상을 남기는 개인 평점 기록장">
+<meta name="description" content="내가 본 애니메이션에 별점(5점, 반 개 단위)과 소감을 남기고 볼 예정·보는 중·완료로 관리하는 개인 애니 기록장">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -94,12 +94,23 @@ form.add label{display:grid;gap:4px;font-size:14px;font-weight:500}
 .toast.on{opacity:1}
 @media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.hero .poster{max-width:220px;max-height:none}.dh{grid-template-columns:84px minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
+.kpi div{color:#d3ccf0;font-size:14px}.kpi b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:30px;color:#fff;line-height:1.1}
+.hd{display:grid;gap:4px;margin-top:18px;max-width:420px}
+.hd div{display:grid;grid-template-columns:44px minmax(0,1fr) 24px;gap:8px;align-items:center;font-size:13px;color:#d3ccf0}
+.hd i{display:block;height:8px;border-radius:4px;background:var(--star)}
+.mine.todo{background:#3a2f66}
+.sc b{letter-spacing:1px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--card);padding:4px;border-radius:12px}
+.seg button{background:transparent;font-weight:500}.seg button.on{background:var(--ink);color:var(--bg);font-weight:700}
+.db label.meta{display:grid;gap:4px}
+@media(max-width:480px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap">
   <div class="logo"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffd23f" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/></svg>애니 <i>평점</i></div>
-  <input id="q" type="search" placeholder="작품, 스튜디오 검색" aria-label="검색">
+  <input id="q" type="search" placeholder="제목, 소감 검색" aria-label="검색">
   <button class="pri" id="addBtn">+ 애니 추가</button>
 </div></header>
 
@@ -107,13 +118,13 @@ form.add label{display:grid;gap:4px;font-size:14px;font-weight:500}
 
 <main class="band"><div class="wrap">
   <div class="tools">
-    <h2>전체 작품</h2>
+    <h2>내 애니 기록</h2>
     <label class="meta" for="sort">정렬</label>
     <select id="sort">
-      <option value="avg">평점 높은 순</option>
-      <option value="cnt">평가 많은 순</option>
+      <option value="score">별점 높은 순</option>
+      <option value="done">최근 본 순</option>
       <option value="new">최근 추가 순</option>
-      <option value="todo">내가 안 본 것 먼저</option>
+      <option value="title">제목 순</option>
     </select>
   </div>
   <div class="chips" id="chips"></div>
@@ -121,7 +132,7 @@ form.add label{display:grid;gap:4px;font-size:14px;font-weight:500}
 </div></main>
 
 <footer class="band"><div class="wrap" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-  <span id="mode" style="margin-right:auto">평점은 이 브라우저에 저장돼요. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 백업해 두세요.</span>
+  <span id="mode" style="margin-right:auto">기록은 이 브라우저에 저장돼요. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 백업해 두세요.</span>
   <button type="button" id="exportBtn">백업 파일 받기</button>
   <button type="button" id="importBtn">백업 불러오기</button>
   <input type="file" id="importFile" accept="application/json,.json" hidden>
@@ -131,14 +142,13 @@ form.add label{display:grid;gap:4px;font-size:14px;font-weight:500}
 <dialog id="addDlg">
   <form class="add" id="addForm">
     <h2>애니 추가</h2>
-    <label>제목<input id="fTitle" required maxlength="80" placeholder="예: 카우보이 비밥"></label>
+    <label>제목<input id="fTitle" required maxlength="80" placeholder="예: 슈타인즈 게이트"></label>
     <div class="two">
-      <label>방영 연도<input id="fYear" type="number" min="1917" max="2100" inputmode="numeric"></label>
-      <label>장르<input id="fGenre" list="genres" maxlength="20" placeholder="액션"></label>
+      <label>종류<select id="fKind"><option>애니메이션</option><option>극장판</option></select></label>
+      <label>상태<select id="fSt"><option>볼 예정</option><option>보는 중</option><option>완료</option></select></label>
     </div>
-    <label>제작사<input id="fStudio" maxlength="40" placeholder="선라이즈"></label>
-    <datalist id="genres"></datalist>
-    <div class="row"><button type="button" id="addCancel">취소</button><button class="pri" type="submit">추가</button></div>
+    <label>원작자·제작사 (선택)<input id="fMaker" maxlength="40"></label>
+    <div class="row"><button type="button" id="addCancel">취소</button><button class="pri" type="submit">추가하고 평가하기</button></div>
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
@@ -148,14 +158,16 @@ form.add label{display:grid;gap:4px;font-size:14px;font-weight:500}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hash=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
-const LS='anirate:v1';
+const LS='anirate:v2', LS1='anirate:v1';
+const STS=['완료','보는 중','볼 예정'];
+const NOTION=[{"title": "최애의아이(2기까지) 별 4개!", "kind": "애니메이션", "maker": "아카사카 아카", "st": "완료", "s": 8, "r": "처음엔 재밌었는데 뭔가 아쉽다, 지금도 2기를 보기위해 1기를 보려고하는데 억지로보는 느낌이 강한거같다. 노래는 좋아서 보다가 추후 수정될수있다.\n\n>> 11월 10일부터 다시보는중 별4개로 수정 내가좋아하는 귀여운 애니\n\n뭔가 루비가 흑화한게 아쉽긴한데 작품성은 좋다 작품의 몰입도가 되게높아짐! 어두운면이 가끔씩 나오는게 내취향은 아니어서 뭔가 F인사람들이 보면 보기힘들거같긴하다 루비랑 아쿠아를 행복하게 해줘 제발루 ㅠ\n\n+ 애니메이션 연출이 진짜 대박이다.(2기 연극편)\n  • 3기를 현재 보다가 말고있는데 너무 암울해서 못보겠다.. 작품성, 작화자체는 4점>4.5사이의 작품같다(26.07.13)", "done": "2025-11-16", "at": 1691451254000}, {"title": "그 비스크돌을 사랑을 한다", "kind": "애니메이션", "maker": "후쿠다 신이치", "st": "완료", "s": 10, "r": "무난하게 재밌고 일상힐링물, 개그요소 있어서 내가 좋아함 01-12 4.5로 변경 하지만 내마음속에선 5점 > 향기로운꽃이 너무 따뜻해서 차별점을 두고싶어 나머지들을 4.5점씩내림 > 아니 4.5점은 안되겠다 그래도 5점이맞아", "done": "2025-10-31", "at": 1691451255000}, {"title": "체인소맨", "kind": "애니메이션", "maker": "", "st": "완료", "s": 5, "r": "개씹망작 별점 2점도아까움 파워때매 2.5", "done": "2022-11-01", "at": 1691451256000}, {"title": "Spy Family 1기~3기", "kind": "애니메이션", "maker": "", "st": "완료", "s": 7, "r": "아냐가 귀엽다, 아냐가 귀엽다 아냐가 귀엽다. 힐링물로 좋다", "done": "", "at": 1718946609000}, {"title": "귀멸의칼날1기~무한성편", "kind": "애니메이션", "maker": "고토게 코요하루", "st": "완료", "s": 10, "r": "인생애니 볼떄마다 재밌다. +2025년 12월 06일 특전받기 + 또보고싶어서 영화관가서 또봄 ㅠㅠ\n\n+2026-05-12 : 뭔가 애니를 많이보면서 4.5점까지 내리고싶은 갈수록 평가가 박해질것같은 애니", "done": "2025-10-01", "at": 1718946613000}, {"title": "향기로운 꽃은 늠름하게 핀다1기", "kind": "애니메이션", "maker": "미카미 사카", "st": "완료", "s": 10, "r": "무난하게 재밌고 일상힐링물 1기가 딱 알맞게 끝난게 너무 재밌었다. 마지막의 수미상관이 나는오늘 어제의 너와만난다랑 비슷해서 5점\n2026-01-09 만화로 뒷얘기를보고있는데 5점이다. 확신의 무조건추천해주고싶은 가슴이 몽글몽글해지는 만화다\n내용적으로는 비스크돌보다 2배? 좋은거같다. 개인적취향이 비스크돌이 너무밝아서행복하다면 여긴 몽글몽글행복해지는느낌 5.5점짜리 매 친구들이 감동과 눈물을주는애니다. > 요즘 살짝 갈등의 조짐이 보이는데 제발 아니길… 꽃길만 걷게해줘… 26.07.13", "done": "2025-11-11", "at": 1758599707000}, {"title": "단다단", "kind": "애니메이션", "maker": "타츠 유키노부", "st": "완료", "s": 8, "r": "재밌고 개그요소 + 달달(연애) + 액션씬두 재밌다+스토리두 어느정도 신박", "done": "2025-09-30", "at": 1761715571000}, {"title": "디스인챈트", "kind": "애니메이션", "maker": "", "st": "보는 중", "s": 2, "r": "개노잼 왜봤지싶음 영어공부? 할겸 봤는데 좀 불쾌함", "done": "", "at": 1761715841000}, {"title": "아노하나(슬픈거)", "kind": "애니메이션", "maker": "", "st": "볼 예정", "s": 0, "r": "", "done": "", "at": 1762404998000}, {"title": "토라도라(얘는재밌대)", "kind": "애니메이션", "maker": "", "st": "완료", "s": 8, "r": "재밌고 감동도있지만 옛날꺼라 작화가 살짝아쉽고(근데 옛날건데도 엄청좋다) + 로코의 정석 / 교과서느낌이다. 로맨스를 좋아해서 더 볼게없다면 추천하겠지만 요즘은 재밌고 자극적인게 많아서 굳이 추천안할거같은? 그래도 4점은 충분히 받을수 있는 명작 슴슴한 닭곰탕같은 충분히 재밌다. 정말 청춘러코정석 26.07.13 (명작인정 뭔가 계속생각남) 26.07.23", "done": "2026-02-09", "at": 1762405148000}, {"title": "암살교실", "kind": "애니메이션", "maker": "", "st": "완료", "s": 8, "r": "뭔가 결말을 좀더 잘끝낼수 있을것 같던 애니메이션 감동적인부분이 많지만 딱 4점정도? 애니인듯함 / 마지막 출석을 부르겠습니다..! \u003c 지금생각해보면 잘끝낸거같기도하지만 뭔가.. 뭔가 2프로아쉬운 26.07.13", "done": "2026-02-19", "at": 1762405373000}, {"title": "야마다군과 LV999의 사랑을하다.", "kind": "애니메이션", "maker": "", "st": "볼 예정", "s": 0, "r": "", "done": "", "at": 1762405602000}, {"title": "어둠의 실력자가 되고 싶어서", "kind": "애니메이션", "maker": "", "st": "볼 예정", "s": 0, "r": "", "done": "", "at": 1762405810000}, {"title": "그비스크돌은 사랑을한다 2기", "kind": "애니메이션", "maker": "", "st": "완료", "s": 10, "r": "재밌다 빨리 3기나왔으면!! 만화라도 보고싶은 솔직히 캐릭터가 너무 괜찮아서 5점주고싶은애니", "done": "2025-11-18", "at": 1763187634000}, {"title": "봇치더록", "kind": "애니메이션", "maker": "", "st": "완료", "s": 7, "r": "재밌고 무난하다. 2부가 기대되긴하고 힐링물계열 근데 감동? 이런게없어서 아쉽다 킬링타임느낌", "done": "2025-12-25", "at": 1763478213000}, {"title": "역시 내 청춘 러브코메디는 잘못됐다", "kind": "애니메이션", "maker": "", "st": "완료", "s": 5, "r": "생각보다 4화까지 보니까 그럭저럭 볼만하다 > 내용이 너무어려움 일상물 인데 어려운건 좀.. 안맞는다.. + 심오하고 좀 주인공이 어두워서 아쉽다 \u003c 러브코미디인데 러브가 너무안나와서 아쉬웠음 26.07.13", "done": "2025-11-30", "at": 1763664213000}, {"title": "역시 내 청춘 러브코메디는 잘못됐다2기", "kind": "애니메이션", "maker": "", "st": "완료", "s": 5, "r": "1기보다 작화좋아지고 교토 분위기 나오는게 좋다!", "done": "2025-12-04", "at": 1764125198000}, {"title": "역시 내 청춘 러브코메디는 잘못됐다3기", "kind": "애니메이션", "maker": "", "st": "완료", "s": 5, "r": "3기 마지막화를 보기위해 본느낌 로맨스보다는 인생에 메세지를 던지는 청춘들의 이야기랄까 근데 내용도 생각보다 어렵고 무겁고 개인적으로는 비추다..", "done": "2025-12-13", "at": 1765134635000}, {"title": "하이큐", "kind": "애니메이션", "maker": "", "st": "완료", "s": 9, "r": "1기 완료 세이조전까지 재밌었다 중간중간 감동적인 모먼트도있고 울컥하는 장면도 많고 성장하는 모습이 되게 좋음 현재 2기까지 보고있는데 애니를 처음본다면 추천해주고싶다. 히나타 카게야마의 성장과 캐릭터들이 되게 잘뽑혔다. 각자의 서사도있고 어느정도 충분히 현실적이며 꿈이있고, 남자들의 가슴울리기 충분한 스포츠 드라마! + 2기까지 야마구치 vs 세이조전 서브 5연득점이 젤 감동적 ㅠㅠ (3기까지만 4기부턴 3.5)\n4기이후 극장판 4.5 네코마전(이걸보려고 하이큐를 봤구나 싶은 오히려 경기내용보다 서사에 초첨을두어서 더 감동적이었던) 하이큐는 4.5점맞다", "done": "2025-12-28", "at": 1765137578000}, {"title": "장송의프리렌", "kind": "애니메이션", "maker": "", "st": "완료", "s": 9, "r": "힐링물이라서 좋다 + 귀엽고 조금씩의 몽글몽글함이있는 만화", "done": "2026-01-11", "at": 1765137581000}, {"title": "푸른상자", "kind": "애니메이션", "maker": "", "st": "완료", "s": 7, "r": "청춘 사랑물의 정석느낌 작품성으로 8화까지 봤을떄 5점 주고싶은데 뭔가 아직까진 끌리는게없어서 4.5점 \n+ 히나가 고백하고 치나츠 선배가 둘이들어가는 걸 보는 그장면 너무슬프고, 히나가고백하는장면, 하류선배, 카렌이 사귀게된 그장면 너무 두근두근하고, 치나츠선배가 가라아게 뺏어먹는장면, 치나츠선배가 거리두자한 그장면은 너무 마음이아프고 히나가 나 타이키 좋아하나하며 눈물흘린장면은 너무슬프다.. ㅠ\n마지막 25화 히나의 마음을 거절했을때 울뻔… 차마못볼거같은느낌이었다.\n개인적으로는 25화까지 내용이 핑퐁핑퐁느낌이고 전개가더딘느낌이라서 3.5점을줬다 \u003c 내용자체는 좋다 but 내가 이런거 싫어하는듯하다 내용끌고 가슴아픈거 (26.07.13)", "done": "2025-12-26", "at": 1766011957000}, {"title": "주토피아", "kind": "애니메이션", "maker": "", "st": "완료", "s": 9, "r": "최근에 보았던 디지니 영화중에서 가장 재미있었다. 주디와 닉의 성격이 너무 좋았다. 나도 주디처럼 세상을 행복하게하려는 꿈이있었는데 응원하고싶다", "done": "2026-01-10", "at": 1768167390000}, {"title": "데스노트", "kind": "애니메이션", "maker": "", "st": "완료", "s": 5, "r": "처음엔 재밌었고 (신선) 가면서 L과의 두뇌싸움도 괜찮았다 근데 기억잃는건 너무뇌절이고 + 마지막화 라이토의 그 연기 몰입감 하나만 높게평가하는듯한 애니 개인적으로 명작? 명작은맞는데 주인공이 내취향이아니라서 아쉬웠던애니", "done": "2026-10-12", "at": 1768196911000}, {"title": "나의히어로아카데미아", "kind": "애니메이션", "maker": "", "st": "완료", "s": 10, "r": "개인적으로는 재미는있는데 뭔가 살짝아쉽다? 일단 바쿠고가 니시노야 성우랑 너무목소리가 똑같아서 몰입이안됨 그래도 감동모먼트도있고한데 뭔가 전개가 살짝고구마다 + 로맨스가.. 부족해! > 라는 내 평가를 뒤집을만큼 재밌다. 이곳의 그의 히어로아카데미아가 되게 해주세요!! 에서는 눈물펑펑쏟았고 매 번 A반친구들의 서사가 나올때마다 눈물이 안멈춘 5.5점짜리 애니메이션이었다. 6점을 주고싶던 내인생애니(26.07.13)\n\n26.08.06일 새벽에 보면서 눈물이 안멈췄다 여기가 그의 히어로 아카데미아가 되게해주세요! 는 내 인생 최고의 명장면이다.", "done": "2026-01-15", "at": 1768423213000}, {"title": "리제로", "kind": "애니메이션", "maker": "", "st": "완료", "s": 8, "r": "기대가 낮아서 그런지 감동도있고 암울한면도 잘나타나고 반전같은것도 있어서 생각보다 재밌다 > 근데너무어두워서 별로인거같다 뭔가보기가힘듬 우울한느낌이라 2026-03-22 에 본 후기 좀 너무 우울한게 많아서 보면볼수록별로… 프리렌 보는게 훨씬 행복해서 좋더라 > 애니메이션의 그 반전? 그런건 되게잘썻지만 보기너무힘들어서 4점이 맞는듯하다", "done": "2026-03-06", "at": 1773069118000}, {"title": "리제로2기", "kind": "애니메이션", "maker": "", "st": "완료", "s": 8, "r": "", "done": "2026-04-23", "at": 1776714588000}, {"title": "리제로3기", "kind": "애니메이션", "maker": "", "st": "완료", "s": 8, "r": "재미있는데 너무힘들어서못보겠다.. 너무 자극적인게 많아서 4점이 적당한거같음", "done": "2026-04-29", "at": 1777394235000}, {"title": "카구야님은 고백받고싶어1기", "kind": "애니메이션", "maker": "", "st": "완료", "s": 9, "r": "그냥 킬링타임용 럽코같다 근데 웃음이나는 개인적으로는 스파패보단 살짝위같다 최애장면으로는 카구야가 불꽃놀이 못보러갔을떄의 그때 시노미야가 열심히 달려간 그장면이 명장면!", "done": "2026-04-29", "at": 1777394288000}, {"title": "카구야님은 고백받고싶어2기", "kind": "애니메이션", "maker": "", "st": "완료", "s": 9, "r": "이시가미의 체육대회장면이 기억나는 보면서 웃음이나는 애니메이션", "done": "2026-05-05", "at": 1778457222000}, {"title": "리제로 4기", "kind": "애니메이션", "maker": "", "st": "완료", "s": 9, "r": "도파민이 미친애니메이션", "done": "2026-06-24", "at": 1783313165000}, {"title": "장송의 프리렌 2기", "kind": "애니메이션", "maker": "", "st": "완료", "s": 9, "r": "무난무난한 힐링+감동애니메이션", "done": "", "at": 1783313202000}, {"title": "카구야님은 고백받고싶어3기", "kind": "애니메이션", "maker": "", "st": "완료", "s": 9, "r": "그냥 재밌구 설렘 현시대 로코의 정석같다\n2026/07/31 그냥 재밌고 감동도있는 꼭추천해주고싶은애니", "done": "2026-06-24", "at": 1783956054000}, {"title": "흑의계약자", "kind": "애니메이션", "maker": "", "st": "볼 예정", "s": 0, "r": "", "done": "", "at": 1793571774000}, {"title": "슈타인즈 게이트", "kind": "애니메이션", "maker": "", "st": "볼 예정", "s": 0, "r": "", "done": "", "at": 1793571776000}, {"title": "먼가작고귀여운녀석들", "kind": "애니메이션", "maker": "", "st": "보는 중", "s": 8, "r": "그냥 미치게귀여워서 특히(하치와레) 그래서 그냥 보기좋음", "done": "", "at": 1793572368000}, {"title": "청춘돼지는바니걸선배의꿈을꾸지않는다", "kind": "애니메이션", "maker": "", "st": "완료", "s": 8, "r": "생각보다 그 초반의 씹덕애니 특유의 그런게 좀 그랬는데 내용자체는 괜찮다 초반에 사쿠타랑 마이랑 그 투닥투닥이 너무 비현실적이라 조금아쉬웠는데 갈수록 보면볼수록 괜찮은애니", "done": "", "at": 1793572409000}, {"title": "약사의혼잣말", "kind": "애니메이션", "maker": "", "st": "보는 중", "s": 6, "r": "솔직히 그냥힐링물인줄 알고 보는데 생각보다 세계관이있고 뭔가 너무 로맨스가없다 진시만 love고 마오마오는 너무 철벽이라 그냥 뭔가 별로재미없음", "done": "", "at": 1793572429000}, {"title": "진격의거인", "kind": "애니메이션", "maker": "", "st": "완료", "s": 7, "r": "솔직히 인간을 잘 못믿게한 본성을 알게해준 애니메이션인거같은데 보기전과 후가 다를정도로 생각이 많아지게 했다.\n하지만 너무 암울하고 (이건 그렇다고 쳐도) 결국 그 마지막 크레딧의 열린결말자체가 너무 아쉬웠다 그래서 3.5\n\n한지단장님처럼 누굴위해 희생하고, 엘빈단장님처럼 나머지인원을 구하고 무의식중에 자기대신 아르민을 쓰라고한것처럼 멋있는 희생같은것도 있지만, 히치 친구나, 샤샤등 주요인물들을 너무 쉽게죽여서 아쉽다.", "done": "", "at": 1797094771000}, {"title": "체인소맨-레제편", "kind": "극장판", "maker": "", "st": "완료", "s": 9, "r": "처음은 뭔가 이정도인가 했지만 여운이 많이 남는영화 / 시간이 지나면 지날수록 명작이라고 생각하는 애니와 만화(26.07.13)", "done": "2022-11-28", "at": 1691451257000}, {"title": "Kpop 데몬헌터즈", "kind": "극장판", "maker": "", "st": "완료", "s": 7, "r": "걍 무난한 애기들 보기좋은영화(노래가 좋다 + 조이가 귀엽다) 뭔가 스토리가 살짝 부족한느낌? 2편나와야 될거같다", "done": "2025-09-01", "at": 1762405196000}, {"title": "카구야님 4기(영화)", "kind": "극장판", "maker": "", "st": "완료", "s": 9, "r": "달달한것만 남아서 웃기고 재밌음 ㅎㅅㅎ\n그냥 재밌고 감동적", "done": "2026-07-21", "at": 1784673654000}];
 
-let anime={};      // id -> {title,year,genre,studio,by,at}
-let ratings={};    // uid -> {animeId:{s,r,at}}
-let me='local', db=null, user=null, canAdmin=false, names={};
-let genre='전체', openId=null, draft=null, myLoaded=false;
-
+let items={}, filter='전체', openId=null, draft=null;
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
+const norm=t=>String(t).replace(/\s/g,'').toLowerCase();
+const num=s=>String(s/2);
+const stars=s=>s?'★'.repeat(Math.floor(s/2))+(s%2?'½':''):'';
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 
 function poster(a){
   const h=hash(a.title), hu=h%360, k=(h>>9)%3, sx=30+(h>>4)%140, sy=60+(h>>12)%60;
@@ -175,181 +187,141 @@ function poster(a){
   </svg>`;
 }
 
-function stats(id){
-  const s=[];const rv=[];
-  for(const [u,m] of Object.entries(ratings)){const r=m?.[id];if(r&&r.s>=1&&r.s<=10){s.push(r.s);rv.push({u,...r})}}
-  const avg=s.length?s.reduce((a,b)=>a+b,0)/s.length:0;
-  return {avg,cnt:s.length,rv:rv.sort((a,b)=>(b.at||0)-(a.at||0))};
+
+function save(){try{localStorage.setItem(LS,JSON.stringify({v:2,notion:1,items}))}catch{}}
+function fromV1(d){
+  const out={};const mine=d.mine||{};
+  for(const [id,a] of Object.entries(d.anime||{})){
+    const m=mine[id];
+    if(/^s\d\d$/.test(id)&&!m)continue; // 손대지 않은 예시 작품은 버림
+    out[id]={title:a.title,kind:'애니메이션',maker:a.studio||'',st:m?'완료':'볼 예정',s:m?.s||0,r:m?.r||'',done:'',at:a.at||Date.now()};
+  }
+  return out;
 }
-const myR=id=>ratings[me]?.[id];
+function mergeNotion(){
+  const have=new Set(Object.values(items).map(a=>norm(a.title)));
+  NOTION.forEach((n,i)=>{if(!have.has(norm(n.title)))items['n'+String(i+1).padStart(2,'0')]={...n}});
+}
+function load(){
+  let d=null;try{d=JSON.parse(localStorage.getItem(LS)||'null')}catch{}
+  if(d&&d.items){items=d.items;if(!d.notion){mergeNotion();save()}return}
+  let o=null;try{o=JSON.parse(localStorage.getItem(LS1)||'null')}catch{}
+  items=o?fromV1(o):{};mergeNotion();save();
+}
 
 function list(){
   const q=$('#q').value.trim().toLowerCase();
-  let L=Object.entries(anime).map(([id,a])=>({id,...a,...stats(id)}));
-  if(genre!=='전체')L=L.filter(a=>a.genre===genre);
-  if(q)L=L.filter(a=>[a.title,a.studio,a.genre].join(' ').toLowerCase().includes(q));
-  const srt=$('#sort').value;
-  const by={avg:(a,b)=>b.avg-a.avg||b.cnt-a.cnt,cnt:(a,b)=>b.cnt-a.cnt||b.avg-a.avg,new:(a,b)=>(b.at||0)-(a.at||0),
-    todo:(a,b)=>(!!myR(a.id))-(!!myR(b.id))||b.avg-a.avg};
-  return L.sort(by[srt]);
+  let L=Object.entries(items).map(([id,a])=>({id,...a}));
+  if(filter!=='전체')L=L.filter(a=>a.st===filter||a.kind===filter);
+  if(q)L=L.filter(a=>[a.title,a.maker,a.r,a.kind].join(' ').toLowerCase().includes(q));
+  const by={score:(a,b)=>b.s-a.s||String(b.done).localeCompare(String(a.done)),
+    done:(a,b)=>String(b.done||'').localeCompare(String(a.done||''))||b.at-a.at,
+    new:(a,b)=>b.at-a.at, title:(a,b)=>a.title.localeCompare(b.title,'ko')};
+  return L.sort(by[$('#sort').value]||by.score);
 }
 
 function render(){
-  const all=Object.entries(anime).map(([id,a])=>({id,...a,...stats(id)}));
-  // chips
-  const gs=['전체',...new Set(all.map(a=>a.genre).filter(Boolean))];
-  if(!gs.includes(genre))genre='전체';
-  $('#chips').innerHTML=gs.map(g=>`<button aria-pressed="${g===genre}" data-g="${esc(g)}">${esc(g)}</button>`).join('');
-  $('#genres').innerHTML=gs.slice(1).map(g=>`<option value="${esc(g)}">`).join('');
-  // hero
-  const top=all.filter(a=>a.cnt).sort((a,b)=>b.avg-a.avg||b.cnt-a.cnt);
-  const total=all.reduce((n,a)=>n+a.cnt,0);
+  const all=Object.entries(items).map(([id,a])=>({id,...a}));
+  const rated=all.filter(a=>a.s).sort((a,b)=>b.s-a.s||String(b.done||'').localeCompare(String(a.done||'')));
+  const cnt=k=>all.filter(a=>a.st===k).length;
+  const kinds=[...new Set(all.map(a=>a.kind).filter(k=>k&&k!=='애니메이션'))];
+  const chips=['전체',...STS,...kinds];
+  $('#chips').innerHTML=chips.map(g=>`<button aria-pressed="${g===filter}" data-g="${esc(g)}">${esc(g)} <span class="meta">${g==='전체'?all.length:all.filter(a=>a.st===g||a.kind===g).length}</span></button>`).join('');
+  const avg=rated.length?(rated.reduce((n,a)=>n+a.s,0)/rated.length/2).toFixed(1):'–';
+  const dist=[5,4.5,4,3.5,3,2.5,2,1.5,1,.5].map(v=>[v,rated.filter(a=>a.s===v*2).length]).filter(d=>d[1]);
+  const mx=Math.max(1,...dist.map(d=>d[1]));
   if(!all.length){
-    $('#hero').innerHTML=`<div class="poster" style="background:#ffffff12"></div><div><div class="eyebrow">아직 작품이 없어요</div><h1>본 애니를 추가하고<br>첫 평점을 남겨 보세요</h1><button class="pri" data-add>+ 애니 추가</button></div>`;
+    $('#hero').innerHTML=`<div class="poster" style="background:#ffffff12"></div><div><div class="eyebrow">아직 기록이 없어요</div><h1>본 애니를 추가하고<br>첫 별점을 남겨 보세요</h1><button class="pri" data-add>+ 애니 추가</button></div>`;
   }else{
-    const f=top[0]||all[0];
+    const f=rated[0]||all[0];
     $('#hero').innerHTML=`<div class="poster" data-id="${esc(f.id)}" role="button" tabindex="0" aria-label="${esc(f.title)} 열기">${poster(f)}</div>
-    <div><div class="eyebrow">${top.length?'내 평점 1위':'아직 평가가 없어요 · 첫 평점을 남겨 보세요'}</div>
+    <div><div class="eyebrow">${rated.length?'내 최고 별점':'아직 별점이 없어요'}</div>
       <h1>${esc(f.title)}</h1>
-      <div class="big">${f.cnt?`<b>${f.avg.toFixed(1)}</b><span>/ 10 · 내 평점</span>`:`<span>${esc([f.year,f.studio].filter(Boolean).join(' · '))}</span>`}</div>
-      ${top.length>1?`<ol class="rank">${top.slice(0,5).map((a,i)=>`<li data-id="${esc(a.id)}"><span class="n">${i+1}</span><div><div class="t">${esc(a.title)}</div><div class="bar"><i style="width:${a.avg*10}%"></i></div></div><span class="s">${a.avg.toFixed(1)}</span></li>`).join('')}</ol>`:''}
-      <p class="meta" style="color:#c9c1ea;margin:18px 0 0">작품 ${all.length}편 · 평가한 작품 ${total}편</p>
+      <div class="big">${f.s?`<b>★ ${num(f.s)}</b><span>${esc([f.kind,f.done&&f.done+' 완료'].filter(Boolean).join(' · '))}</span>`:''}</div>
+      <div class="kpi"><div><b>${cnt('완료')}</b>본 작품</div><div><b>${avg}</b>평균 별점</div><div><b>${cnt('보는 중')}</b>보는 중</div><div><b>${cnt('볼 예정')}</b>볼 예정</div></div>
+      ${dist.length?`<div class="hd">${dist.map(([v,n])=>`<div><span>★ ${v}</span><i style="width:${n/mx*100}%"></i><span>${n}</span></div>`).join('')}</div>`:''}
     </div>`;
   }
-  // grid
   const L=list();
-  $('#grid').innerHTML=L.length?L.map(a=>{const m=myR(a.id);return `<div class="card" tabindex="0" role="button" data-id="${esc(a.id)}">
-    <div class="p">${poster(a)}${m?`<span class="mine">내 점수 ${m.s}</span>`:''}</div>
-    <div class="b"><h3>${esc(a.title)}</h3><div class="meta">${esc([a.year,a.genre,a.studio].filter(Boolean).join(' · '))}</div>
-    <div class="sc">${a.cnt?`<b>★ ${a.avg}</b><span>/ 10</span>`:`<span>아직 평가 안 함</span>`}</div></div></div>`}).join('')
-    :(all.length?`<div class="empty" style="grid-column:1/-1"><h3>찾는 작품이 없어요</h3>검색어나 장르를 바꿔 보거나 직접 추가해 보세요.</div>`
-    :`<div class="empty" style="grid-column:1/-1"><h3>목록이 비어 있어요</h3>오른쪽 위 ‘애니 추가’로 본 작품을 등록해 보세요.</div>`);
-  if(openId&&$('#dlg').open)renderDlg(false);
+  $('#grid').innerHTML=L.length?L.map(a=>`<div class="card" tabindex="0" role="button" data-id="${esc(a.id)}">
+    <div class="p">${poster(a)}${a.st!=='완료'?`<span class="mine ${a.st==='볼 예정'?'todo':''}">${esc(a.st)}</span>`:''}</div>
+    <div class="b"><h3>${esc(a.title)}</h3><div class="meta">${esc([a.kind!=='애니메이션'&&a.kind,a.done,a.maker].filter(Boolean).join(' · ')||a.st)}</div>
+    <div class="sc">${a.s?`<b>${stars(a.s)}</b><span>${num(a.s)}</span>`:`<span>별점 없음</span>`}</div></div></div>`).join('')
+    :`<div class="empty" style="grid-column:1/-1"><h3>찾는 작품이 없어요</h3>검색어나 필터를 바꿔 보거나 직접 추가해 보세요.</div>`;
 }
 
-async function resolveNames(ids){
-  if(!user?.profiles)return;
-  const need=ids.filter(i=>!(i in names));if(!need.length)return;
-  try{const ps=await user.profiles(need);for(const i of need)names[i]=ps?.[i]?.name||''}catch{}
-  if(openId&&$('#dlg').open)renderReviews();
-}
-
-function renderReviews(){
-  const s=stats(openId);const el=$('#rvList');if(!el)return;
-  const others=s.rv.filter(r=>r.u!==me);
-  el.innerHTML=others.length?others.map(r=>`<li><div class="h"><span>${esc(names[r.u]||'다른 사람')}</span><b>★ ${r.s}</b></div>${r.r?`<p>${esc(r.r)}</p>`:''}</li>`).join(''):`<li class="meta">아직 다른 사람의 평가가 없어요.</li>`;
-  resolveNames(others.map(r=>r.u));
-}
-
-function renderDlg(fresh){
-  const a=anime[openId];if(!a){$('#dlg').close();return}
-  const s=stats(openId), m=myR(openId);
-  if(fresh)draft={s:m?.s||0,r:m?.r||''};
-  const dist=Array.from({length:10},(_,i)=>10-i).map(v=>[v,s.rv.filter(r=>r.s===v).length]);
-  const mx=Math.max(1,...dist.map(d=>d[1]));
-  const focusedId=document.activeElement?.id;
+function renderDlg(){
+  const a=items[openId];if(!a){$('#dlg').close();return}
+  const d=draft;
   $('#dlg').innerHTML=`<div class="dh"><div class="p">${poster(a)}</div><div>
-    <div class="meta">${esc([a.year,a.genre,a.studio].filter(Boolean).join(' · '))}</div>
+    <div class="meta">${esc([a.kind,a.maker].filter(Boolean).join(' · '))}</div>
     <h2>${esc(a.title)}</h2>
-    <div class="big"><b style="font-size:48px">${s.cnt?s.avg.toFixed(1):'–'}</b><span>${s.cnt?'/ 10 · 내 평점':'첫 평가를 남겨 주세요'}</span></div></div></div>
+    <div class="big"><b style="font-size:44px">${d.s?'★ '+num(d.s):'–'}</b><span>${d.s?'/ 5':'별점을 골라 주세요'}</span></div></div></div>
   <div class="db">
-    <h3>내 전체 평점</h3>
-    <div class="score" id="score">${Array.from({length:10},(_,i)=>`<button type="button" data-s="${i+1}" class="${draft.s>=i+1?'on':''}" aria-label="${i+1}점">${i+1}</button>`).join('')}</div>
-    <div class="lbl"><span>별로였어요</span><span id="sLbl">${draft.s?draft.s+'점':'점수를 골라 주세요'}</span><span>인생작</span></div>
-    <textarea id="rvTxt" rows="2" maxlength="200" placeholder="한 줄 감상 (선택)">${esc(draft.r)}</textarea>
-    <div class="row">${m?`<button type="button" class="x" id="unrate">내 평점 지우기</button>`:''}<button type="button" class="x" id="delAnime">작품 삭제</button><button type="button" id="close">닫기</button><button type="button" class="pri" id="save">${m?'수정':'저장'}</button></div>
+    <div class="seg" id="seg">${STS.map(s=>`<button type="button" data-st="${s}" class="${d.st===s?'on':''}">${s}</button>`).join('')}</div>
+    <h3>별점</h3>
+    <div class="score" id="score">${Array.from({length:10},(_,i)=>`<button type="button" data-s="${i+1}" class="${d.s>=i+1?'on':''}" aria-label="별 ${(i+1)/2}개">${(i+1)%2?'½':(i+1)/2}</button>`).join('')}</div>
+    <div class="lbl"><span>별로였어요</span><span>인생작</span></div>
+    <div class="two"><label class="meta">제목<input id="dTitle" value="${esc(a.title)}" maxlength="80"></label><label class="meta">다 본 날<input id="dDone" type="date" value="${esc(d.done)}"></label></div>
+    <label class="meta">소감<textarea id="rvTxt" rows="7" maxlength="5000" placeholder="어땠는지 자유롭게 적어 두세요">${esc(d.r)}</textarea></label>
+    <div class="row"><button type="button" class="x" id="delAnime">작품 삭제</button><button type="button" id="close">닫기</button><button type="button" class="pri" id="save">저장</button></div>
   </div>`;
-  if(focusedId==='rvTxt'){const t=$('#rvTxt');t.focus();t.setSelectionRange(t.value.length,t.value.length)}
 }
+function open(id){const a=items[id];openId=id;draft={s:a.s||0,r:a.r||'',st:a.st||'볼 예정',done:a.done||''};renderDlg();if(!$('#dlg').open)$('#dlg').showModal();$('#dlg').scrollTop=0}
+function grab(){draft.r=$('#rvTxt').value;draft.done=$('#dDone').value}
 
-function open(id){openId=id;renderDlg(true);if(!$('#dlg').open)$('#dlg').showModal()}
-
-/* storage */
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({anime,mine:ratings[me]||{}}))}catch{}}
-function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'{}');anime=d.anime||{};ratings={[me]:d.mine||{}}}catch{}}
-
-async function saveMine(next){
-  const prev=ratings[me];ratings={...ratings,[me]:next};render();
-  if(!db){saveLocal();return true}
-  if(!myLoaded){toast('아직 내 평점을 불러오는 중이에요');ratings={...ratings,[me]:prev};render();return false}
-  try{await db.doc('ratings/'+me).set({items:next});return true}
-  catch(e){ratings={...ratings,[me]:prev};render();toast('저장하지 못했어요 (권한을 확인해 주세요)');return false}
-}
-
-async function addAnime(a){
-  const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  const doc={...a,by:me,at:Date.now()};
-  if(!db){anime={...anime,[id]:doc};saveLocal();render();return true}
-  try{await db.doc('anime/'+id).set(doc);anime={...anime,[id]:doc};render();return true}
-  catch{toast('추가하지 못했어요 (권한을 확인해 주세요)');return false}
-}
-async function delAnime(id){
-  if(!db){const n={...anime};delete n[id];anime=n;saveLocal();render();return}
-  try{await db.doc('anime/'+id).delete();const n={...anime};delete n[id];anime=n;render()}catch{toast('삭제하지 못했어요')}
-}
-
-/* events */
 document.addEventListener('click',e=>{
-  const c=e.target.closest('[data-id]');if(c&&!e.target.closest('dialog')){open(c.dataset.id);return}
-  const g=e.target.closest('[data-g]');if(g){genre=g.dataset.g;render();return}
+  if(e.target.closest('dialog'))return;
+  const c=e.target.closest('[data-id]');if(c){open(c.dataset.id);return}
+  const g=e.target.closest('[data-g]');if(g){filter=g.dataset.g;render();return}
   if(e.target.closest('[data-add]'))$('#addBtn').click();
 });
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card,.poster[data-id]')){e.preventDefault();open(e.target.dataset.id)}});
 $('#q').addEventListener('input',render);
 $('#sort').addEventListener('change',()=>{try{localStorage.setItem(LS+':sort',$('#sort').value)}catch{};render()});
-try{const s=localStorage.getItem(LS+':sort');if(s)$('#sort').value=s}catch{}
+try{const s=localStorage.getItem(LS+':sort');if(s&&[...$('#sort').options].some(o=>o.value===s))$('#sort').value=s}catch{}
 
-$('#dlg').addEventListener('click',async e=>{
+$('#dlg').addEventListener('click',e=>{
   if(e.target===$('#dlg')){$('#dlg').close();return}
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.s){draft.s=+b.dataset.s;draft.r=$('#rvTxt').value;
-    $('#score').querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.s<=draft.s));$('#sLbl').textContent=draft.s+'점';return}
+  if(b.dataset.s){grab();const v=+b.dataset.s;draft.s=draft.s===v?0:v;if(draft.s&&draft.st==='볼 예정')draft.st='완료';renderDlg();return}
+  if(b.dataset.st){grab();draft.st=b.dataset.st;if(draft.st==='완료'&&!draft.done)draft.done=today();renderDlg();return}
   if(b.id==='close'){$('#dlg').close();return}
-  if(b.id==='save'){
-    if(!draft.s){toast('점수를 먼저 골라 주세요');return}
-    const next={...(ratings[me]||{}),[openId]:{s:draft.s,r:$('#rvTxt').value.trim().slice(0,200),at:Date.now()}};
-    if(await saveMine(next)){toast('평점을 저장했어요');$('#dlg').close()}return}
-  if(b.id==='unrate'){const next={...(ratings[me]||{})};delete next[openId];if(await saveMine(next)){toast('내 평점을 지웠어요');renderDlg(true)}return}
+  if(b.id==='save'){grab();const t=$('#dTitle').value.trim()||items[openId].title;
+    items={...items,[openId]:{...items[openId],title:t.slice(0,80),s:draft.s,r:draft.r.slice(0,5000),st:draft.st,done:draft.done}};
+    save();render();$('#dlg').close();toast('저장했어요');return}
   if(b.id==='delAnime'){
-    if(b.dataset.ok){const id=openId;$('#dlg').close();await delAnime(id);toast('작품을 삭제했어요')}
-    else{b.dataset.ok=1;b.textContent='한 번 더 누르면 삭제';b.style.background='var(--hot)';b.style.color='#fff'}
+    if(b.dataset.ok){const n={...items};delete n[openId];items=n;save();render();$('#dlg').close();toast('삭제했어요')}
+    else{b.dataset.ok=1;b.textContent='한 번 더 누르면 삭제';b.classList.add('pri')}
   }
 });
-$('#dlg').addEventListener('input',e=>{if(e.target.id==='rvTxt')draft.r=e.target.value});
 $('#dlg').addEventListener('close',()=>{openId=null});
 
 $('#addBtn').addEventListener('click',()=>{$('#addForm').reset();$('#addDlg').showModal();$('#fTitle').focus()});
 $('#addCancel').addEventListener('click',()=>$('#addDlg').close());
-$('#addForm').addEventListener('submit',async e=>{
+$('#addForm').addEventListener('submit',e=>{
   e.preventDefault();
   const t=$('#fTitle').value.trim();if(!t)return;
-  if(Object.values(anime).some(a=>a.title.replace(/\s/g,'')===t.replace(/\s/g,''))){toast('이미 있는 작품이에요');return}
-  const y=parseInt($('#fYear').value,10);
-  const ok=await addAnime({title:t.slice(0,80),year:y>1900&&y<2101?y:null,genre:$('#fGenre').value.trim().slice(0,20),studio:$('#fStudio').value.trim().slice(0,40)});
-  if(ok){$('#addDlg').close();toast(`‘${t}’을(를) 추가했어요`)}
+  if(Object.values(items).some(a=>norm(a.title)===norm(t))){toast('이미 있는 작품이에요');return}
+  const id='a'+Date.now().toString(36);const st=$('#fSt').value;
+  items={...items,[id]:{title:t.slice(0,80),kind:$('#fKind').value,maker:$('#fMaker').value.trim().slice(0,40),st,s:0,r:'',done:st==='완료'?today():'',at:Date.now()}};
+  save();render();$('#addDlg').close();open(id);
 });
 
-/* backup */
 $('#exportBtn').addEventListener('click',()=>{
-  const blob=new Blob([JSON.stringify({app:'anirate',v:1,anime,mine:ratings[me]||{}},null,2)],{type:'application/json'});
-  const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`애니평점-백업-${day}.json`;a.click();
+  const blob=new Blob([JSON.stringify({app:'anirate',v:2,items},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`애니평점-백업-${today()}.json`;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('백업 파일을 저장했어요');
 });
 $('#importBtn').addEventListener('click',()=>$('#importFile').click());
 $('#importFile').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const d=JSON.parse(await f.text());if(d.app!=='anirate'||typeof d.anime!=='object')throw 0;
-    anime=d.anime||{};ratings={[me]:d.mine||{}};saveLocal();render();toast('백업을 불러왔어요')}
+  try{const d=JSON.parse(await f.text());if(d.app!=='anirate')throw 0;
+    items=d.v===2?d.items:fromV1(d);save();render();toast('백업을 불러왔어요')}
   catch{toast('이 파일은 애니 평점 백업이 아니에요')}
 });
 
-/* boot */
-const SEED=[["진격의 거인",2013,"다크 판타지","WIT STUDIO"],["귀멸의 칼날",2019,"액션","ufotable"],["강철의 연금술사 BROTHERHOOD",2009,"판타지","본즈"],["카우보이 비밥",1998,"SF","선라이즈"],["너의 이름은.",2016,"로맨스","코믹스 웨이브 필름"],["센과 치히로의 행방불명",2001,"판타지","스튜디오 지브리"],["주술회전",2020,"액션","MAPPA"],["스파이 패밀리",2022,"코미디","WIT STUDIO · CloverWorks"],["장송의 프리렌",2023,"판타지","매드하우스"],["바이올렛 에버가든",2018,"드라마","교토 애니메이션"],["체인소 맨",2022,"액션","MAPPA"],["원펀맨",2015,"코미디","매드하우스"]];
-let fresh=true;try{fresh=localStorage.getItem(LS)===null}catch{}
-loadLocal();
-if(fresh){SEED.forEach(([title,year,genre,studio],i)=>anime['s'+String(i+1).padStart(2,'0')]={title,year,genre,studio,by:me,at:i});saveLocal()}
-render();
+load();render();
 }
 </script>
 </body>
